@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="動漫大亂鬥" />
+<title>動漫大亂鬥（原型）</title>
+<meta name="claude:search" content="An anime-style 3D party brawler prototype on a floating island stage. Players move, double jump, punch, dash and grab falling items such as bats, balls, dynamite, pistols and rocket launchers to knock colourful capsule fighters off the edge; damage percent raises knockback and each fighter has three lives. Works on phones in landscape with touch controls. Play against computer opponents or create an online room and share an invite link with friends.">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, "Noto Sans TC", sans-serif; }
+  #game { position: fixed; inset: 0; }
+  #hud { position: fixed; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
+  .card { min-width: 86px; padding: 6px 12px 8px; border-radius: 12px; background: rgba(0,0,0,.45); border-bottom: 5px solid var(--c); color: #fff; text-align: center; }
+  .card.out { opacity: .3; }
+  .name { font-size: 14px; color: var(--c); font-weight: 700; }
+  .pct { font-size: 30px; font-weight: 900; text-shadow: 0 2px 0 #000; }
+  .held { font-size: 12px; min-height: 15px; color: #fff3a0; }
+  
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,20,40,.6); color: #fff; }
+  .overlay[hidden] { display: none; }
+  .panel { background: rgba(0,0,0,.6); padding: 28px 36px; border-radius: 18px; text-align: center; max-width: 460px; }
+  h1 { margin: 0 0 6px; font-size: 38px; }
+  .sub { opacity: .8; margin-bottom: 18px; }
+  button { font: inherit; font-size: 17px; padding: 10px 18px; margin: 4px; border: 0; border-radius: 10px; background: #3d8bff; color: #fff; cursor: pointer; font-weight: 700; }
+  button:hover { filter: brightness(1.15); }
+  table { margin: 18px auto 0; border-collapse: collapse; text-align: left; font-size: 15px; }
+  td { padding: 3px 10px; } td:first-child { color: #ffc928; font-weight: 700; text-align: right; }
+  #ko { position: fixed; left: 0; right: 0; top: 28%; text-align: center; font-size: 96px; font-weight: 900; font-style: italic; pointer-events: none; opacity: 0;
+    -webkit-text-stroke: 4px #1a1020; paint-order: stroke fill; text-shadow: 6px 6px 0 #1a1020; }
+  #ko.pop { animation: ko 1.3s ease-out; }
+  @keyframes ko { 0% { opacity: 0; transform: scale(3) rotate(-8deg); } 12% { opacity: 1; transform: scale(1) rotate(-8deg); } 20% { transform: scale(1.12) rotate(-6deg); } 75% { opacity: 1; transform: scale(1) rotate(-8deg); } 100% { opacity: 0; transform: scale(.9) rotate(-8deg); } }
+  .box { margin: 14px 0; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.07); }
+  .label { font-size: 14px; opacity: .8; margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0; }
+  input, select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 0; min-width: 0; }
+  #invite { flex: 1; min-width: 180px; }
+  .err { color: #ffb0b0; min-height: 18px; margin-top: 6px; font-size: 14px; }
+  .code { font-size: 46px; font-weight: 900; letter-spacing: 8px; color: #ffc928; }
+  #players { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #players li { padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.4); border: 2px solid var(--c); }
+  #players small { opacity: .7; }
+  button.ghost { background: transparent; border: 1px solid rgba(255,255,255,.4); }
+  .card.me { outline: 2px solid #fff27a; }
+  details { margin-top: 8px; text-align: left; } summary { cursor: pointer; text-align: center; opacity: .85; }
+  /* 觸控操作 */
+  html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  input { -webkit-user-select: text; user-select: text; }
+  .panel { touch-action: pan-y; }
+  #touch[hidden] { display: none; }
+  #stick-zone { position: fixed; left: 0; top: 0; bottom: 0; width: 45%; }
+  #stick { position: absolute; left: calc(env(safe-area-inset-left) + 100px); top: auto; bottom: calc(env(safe-area-inset-bottom) + 40px); width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.4); }
+  #stick:not(.on) { top: auto !important; left: calc(env(safe-area-inset-left) + 100px) !important; margin: 0 0 0 -60px; }
+  #stick.on { bottom: auto; }
+  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.7); }
+  #btns { position: fixed; right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 18px); width: 200px; height: 200px; }
+  #btns button { position: absolute; width: 74px; height: 74px; border-radius: 50%; margin: 0; padding: 0; font-size: 22px; border: 3px solid rgba(26,16,32,.6); color: #fff; opacity: .85; }
+  #btns button.down { transform: scale(.9); filter: brightness(1.3); }
+  .b-light { right: 0; bottom: 62px; background: #ff4d4d; }
+  .b-heavy { right: 70px; bottom: 120px; background: #b86bff; }
+  .b-jump { right: 82px; bottom: 0; background: #3d8bff; }
+  .b-dash { right: 140px; bottom: 82px; width: 56px !important; height: 56px !important; font-size: 18px !important; background: #3ccf6e; }
+  body.touch #hud { top: calc(env(safe-area-inset-top) + 6px); bottom: auto; gap: 6px; }
+  body.touch .card { min-width: 58px; padding: 2px 8px 4px; border-radius: 8px; }
+  body.touch .pct { font-size: 18px; } body.touch .name, body.touch .held { font-size: 11px; }
+  body.touch #ko { font-size: 60px; }
+  body.touch .kb-only { display: none; }
+  .touch-only { display: none; } body.touch .touch-only { display: block; }
+  /* 直拿提示轉橫 */
+  #rotate { display: none; position: fixed; inset: 0; z-index: 50; background: #0b1630; color: #fff; align-items: center; justify-content: center; flex-direction: column; text-align: center; font-size: 20px; gap: 16px; }
+  #rotate .phone { width: 60px; height: 100px; border: 4px solid #fff; border-radius: 12px; animation: rot 2s ease-in-out infinite; }
+  @keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+  @media (orientation: portrait) { body.touch #rotate { display: flex; } }
+  @media (max-height: 500px) {
+    .panel { padding: 14px 20px; max-height: calc(100vh - 20px); overflow-y: auto; }
+    h1 { font-size: 28px; } .box { margin: 8px 0; padding: 8px; } .code { font-size: 32px; } #winner { font-size: 32px; }
+  }
+  .overlay { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #winner { font-size: 44px; font-weight: 900; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"></div>
+<div id="rotate"><div class="phone"></div>請把手機轉成橫向來玩</div>
+<div id="ko"></div>
+<div id="menu" class="overlay"><div class="panel">
+  <h1>動漫大亂鬥</h1>
+  <div class="sub">把對手打下舞台！只有一條命，掉下去就淘汰，活到最後的人獲勝。</div>
+  <label class="row">你的名字 <input id="name" maxlength="10" autocomplete="off"></label>
+  <div id="join-hint" class="box" hidden>你收到房間 <b></b> 的邀請<br><button id="join">加入房間</button></div>
+  <div class="box">
+    <div class="label">連線對戰</div>
+    <button id="create">建立房間</button>
+    <div id="net-error" class="err"></div>
+  </div>
+  <div class="box">
+    <div class="label">單機練習（電腦對手數量）</div>
+    <button data-bots="1">1</button><button data-bots="2">2</button><button data-bots="3">3</button><button data-bots="5">5</button>
+  </div>
+  <details><summary>操作方式與道具</summary>
+  <div class="sub touch-only" style="margin:10px 0 0">手機：左半邊畫面任意處拖動是搖桿；右邊按鍵「攻」輕攻擊/使用道具、「重」重攻擊/丟道具、「跳」跳躍、「衝」衝刺。</div>
+  <table class="kb-only">
+    <tr><td>WASD / 方向鍵</td><td>移動</td></tr>
+    <tr><td>空白鍵</td><td>跳躍（可二段跳）</td></tr>
+    <tr><td>J</td><td>輕攻擊 / 使用道具</td></tr>
+    <tr><td>K</td><td>重攻擊 / 丟出道具</td></tr>
+    <tr><td>L / Shift</td><td>衝刺（短暫無敵）</td></tr>
+  </table>
+  <div class="sub" style="margin:10px 0 0">道具會從天上掉下來，走過去就撿起：球棒、光劍、大鐵鎚、球、炸藥、地雷、回力鏢、手槍、霰彈槍、RPG 火箭筒、回復藥</div>
+  </details>
+</div></div>
+<div id="lobby" class="overlay" hidden><div class="panel">
+  <div class="label">房間代碼</div>
+  <div id="room-code" class="code"></div>
+  <div class="row"><input id="invite" readonly><button id="copy">複製邀請連結</button></div>
+  <div class="sub">把連結傳給朋友，打開就能加入。<span id="room-status"></span></div>
+  <ul id="players"></ul>
+  <div id="host-controls">
+    <label class="row">補電腦對手 <select id="lobby-bots"><option value="0">不補</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option></select></label>
+    <button id="start">開始遊戲</button>
+  </div>
+  <div id="guest-wait" class="sub" hidden>等待房主開始遊戲…</div>
+  <button id="leave" class="ghost">離開房間</button>
+</div></div>
+<div id="end" class="overlay" hidden><div class="panel">
+  <div id="winner"></div>
+  <button id="again">再來一場</button><button id="back">回主選單</button>
+  <div id="wait-host" class="sub" hidden>等待房主開下一場…</div>
+</div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# 動漫大亂鬥
+
+3D 動漫風多人亂鬥網頁遊戲：一條命、掉下舞台就淘汰，場上會掉落 11 種道具，可建立連線房間並用邀請連結找朋友加入（最多 8 人，可補電腦對手）。
+
+## 本機執行
+```
+npm install
+npm run build
+npm start        # 開 http://localhost:3000
+```
+開發畫面時可用 `npm run dev`（只有單機模式）。
+
+## 免費部署到 Render
+1. 把這個資料夾推到 GitHub。
+2. 在 Render 選 New > Blueprint，選這個 repo，它會讀 `render.yaml` 自動建立免費 Web Service。
+3. 部署完成後開啟 Render 給的網址，按「建立房間」，把邀請連結傳給朋友。
+
+免費方案閒置 15 分鐘會休眠，下次開啟要等大約一分鐘喚醒。
+
+## 程式結構
+- `src/sim.js`：遊戲邏輯（移動、攻擊、擊飛、道具），單機和伺服器共用。
+- `src/render.js`：Three.js 卡通渲染、角色、道具、特效。
+- `src/ai.js`：電腦對手。
+- `src/main.js`：選單、大廳、單機迴圈、連線用戶端。
+- `server/server.js`：Node.js + WebSocket 伺服器，房間與伺服器權威模擬。
