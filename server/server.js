@@ -28,12 +28,8 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws' });
 const rooms = new Map();
 
-function makeCode() {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  let c;
-  do { c = Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''); } while (rooms.has(c));
-  return c;
-}
+// 房間密碼：去掉空白、不分大小寫
+const normPass = p => String(p || '').trim().toLowerCase().slice(0, 16);
 const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
 const broadcast = (room, msg) => { const s = JSON.stringify(msg); for (const ws of room.clients.keys()) if (ws.readyState === 1) ws.send(s); };
 
@@ -107,13 +103,15 @@ wss.on('connection', ws => {
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     const room = ws.room;
-    if (m.t === 'create' && !room) {
-      const r = { code: makeCode(), clients: new Map(), host: null, nextId: 1, world: null, bots: new Map(), lives: 1 };
-      rooms.set(r.code, r);
-      joinRoom(ws, r, m.name);
-    } else if (m.t === 'join' && !room) {
-      const r = rooms.get(String(m.room || '').toUpperCase());
-      if (!r) return send(ws, { t: 'error', msg: '找不到這個房間，可能已經關閉了' });
+    if (m.t === 'enter' && !room) {
+      // 輸入同一組密碼的人進同一間房；沒有這間房就建立，第一個人當房主
+      const pass = normPass(m.pass);
+      if (pass.length < 3) return send(ws, { t: 'error', msg: '房間密碼至少要 3 個字' });
+      let r = rooms.get(pass);
+      if (!r) {
+        r = { code: pass, clients: new Map(), host: null, nextId: 1, world: null, bots: new Map(), lives: 1 };
+        rooms.set(pass, r);
+      }
       joinRoom(ws, r, m.name);
     } else if (!room) {
       return;

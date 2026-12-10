@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="動漫大亂鬥" />
-<title>動漫大亂鬥（原型）</title>
-<meta name="claude:search" content="An anime-style 3D party brawler prototype on a floating island stage. Players move, double jump, punch, dash and grab falling items such as bats, balls, dynamite, pistols and rocket launchers to knock colourful capsule fighters off the edge; damage percent raises knockback and each fighter has three lives. Works on phones in landscape with touch controls. Play against computer opponents or create an online room and share an invite link with friends.">
+<title>動漫大亂鬥</title>
+<meta name="claude:search" content="An anime-style 3D party brawler prototype on a floating island stage. Players move, double jump, punch, dash and grab falling items such as bats, balls, dynamite, pistols and rocket launchers to knock colourful capsule fighters off the edge; damage percent raises knockback and each fighter has three lives. Works on phones in landscape with touch controls. Play against computer opponents or enter the same room password as friends to play online.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, "Noto Sans TC", sans-serif; }
   #game { position: fixed; inset: 0; }
@@ -36,9 +36,9 @@
   .label { font-size: 14px; opacity: .8; margin-bottom: 6px; }
   .row { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px 0; }
   input, select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 0; min-width: 0; }
-  #invite { flex: 1; min-width: 180px; }
+  #pass { flex: 1; min-width: 160px; }
   .err { color: #ffb0b0; min-height: 18px; margin-top: 6px; font-size: 14px; }
-  .code { font-size: 46px; font-weight: 900; letter-spacing: 8px; color: #ffc928; }
+  .code { font-size: 40px; font-weight: 900; letter-spacing: 4px; color: #ffc928; overflow-wrap: anywhere; }
   #players { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   #players li { padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.4); border: 2px solid var(--c); }
   #players small { opacity: .7; }
@@ -90,10 +90,9 @@
   <h1>動漫大亂鬥</h1>
   <div class="sub">把對手打下舞台！只有一條命，掉下去就淘汰，活到最後的人獲勝。</div>
   <label class="row">你的名字 <input id="name" maxlength="10" autocomplete="off"></label>
-  <div id="join-hint" class="box" hidden>你收到房間 <b></b> 的邀請<br><button id="join">加入房間</button></div>
   <div class="box">
-    <div class="label">連線對戰</div>
-    <button id="create">建立房間</button>
+    <div class="label">連線對戰：和朋友輸入同一組房間密碼就會進同一間房</div>
+    <div class="row"><input id="pass" maxlength="16" placeholder="房間密碼（至少 3 個字）" autocomplete="off" autocapitalize="off" enterkeyhint="go"><button id="enter">進入房間</button></div>
     <div id="net-error" class="err"></div>
   </div>
   <div class="box">
@@ -113,10 +112,9 @@
   </details>
 </div></div>
 <div id="lobby" class="overlay" hidden><div class="panel">
-  <div class="label">房間代碼</div>
+  <div class="label">房間密碼</div>
   <div id="room-code" class="code"></div>
-  <div class="row"><input id="invite" readonly><button id="copy">複製邀請連結</button></div>
-  <div class="sub">把連結傳給朋友，打開就能加入。<span id="room-status"></span></div>
+  <div class="sub">把這組密碼告訴朋友，輸入後就會進到這間房。<span id="room-status"></span></div>
   <ul id="players"></ul>
   <div id="host-controls">
     <label class="row">補電腦對手 <select id="lobby-bots"><option value="0">不補</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option></select></label>
