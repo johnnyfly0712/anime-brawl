@@ -56,7 +56,4 @@ export function setupTouch(isPlaying) {
   tick();
   // 防止 iOS 雙擊縮放與拖動頁面
   document.addEventListener('touchmove', e => { if (e.target.closest?.('#touch')) e.preventDefault(); }, { passive: false });
-  document.addEventListener('gesturestart', e => e.preventDefault());
-  let lastTap = 0;
-  document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTap < 300 && e.target.closest?.('#game, #touch')) e.preventDefault(); lastTap = n; }, { passive: false });
 }
