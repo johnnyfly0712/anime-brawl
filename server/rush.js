@@ -58,7 +58,7 @@ export function createRushServer() {
         return;
       } else if (m.t === 'st') { // 自己的位置、人數 → 轉給對手
         if (!room.playing) return;
-        const s = { t: 'op', z: +m.z || 0, x: +m.x || 0, n: Math.max(0, Math.min(99999, m.n | 0)), ph: String(m.ph || '').slice(0, 8) };
+        const s = { t: 'op', z: +m.z || 0, x: +m.x || 0, n: Math.max(0, Math.min(99999, m.n | 0)), ph: String(m.ph || '').slice(0, 8), w: String(m.w || '').slice(0, 8) };
         for (const w of others(room, ws)) send(w, s);
       } else if (m.t === 'raid') { // 突襲門：送一隊敵兵到對手的跑道
         if (!room.playing) return;
