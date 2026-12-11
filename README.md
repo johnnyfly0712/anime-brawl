@@ -11,6 +11,9 @@
 ## 拳王對決（拳擊）
 同一個伺服器也提供雙人連線拳擊對打，網址是 `/boxing/`（例如 `https://anime-brawl.onrender.com/boxing/`）。兩人輸入同一組房間密碼（不分大小寫）就會進同一間房開打，也可以打電腦（三種難度）或同一台鍵盤雙人。支援鍵盤和手機觸控。程式在 `boxing/index.html`、`boxing/sim.js`（遊戲邏輯，網頁和伺服器共用）和 `server/boxing.js`，不需要 build。
 
+## 小兵大衝鋒（跑道小兵）
+網址是 `/rush/`（例如 `https://anime-brawl.onrender.com/rush/`）。左右滑動帶領小兵隊伍，穿過藍色的加成門（+、×）讓人數變多、避開紅門（−、÷）、鋸片和尖刺坑，打倒擋路的敵兵，最後用人數推倒岩石大王。單人模式一關一關往上闖；雙人連線時兩人輸入同一組房間密碼（不分大小寫），在並排的兩條跑道上跑同一條賽道，比誰推倒大王且剩下的小兵最多，紫色「突襲門」可以抽三成小兵去對手的跑道偷襲。支援鍵盤（← →）、滑鼠拖曳和手機觸控。程式在 `rush/index.html` 和 `server/rush.js`，不需要 build。
+
 ## 本機執行
 ```
 npm install
@@ -34,3 +37,4 @@ npm start        # 開 http://localhost:3000
 - `server/server.js`：Node.js + WebSocket 伺服器，房間與伺服器權威模擬。
 - `server/gomoku.js`、`gomoku/index.html`：五子棋房間與網頁。
 - `server/boxing.js`、`boxing/`：拳擊房間、遊戲邏輯與網頁。
+- `server/rush.js`、`rush/index.html`：小兵大衝鋒的連線房間與網頁。
