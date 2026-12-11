@@ -46,6 +46,8 @@
   #bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: #3b82f6; }
   #bar .op { position: absolute; top: -4px; width: 12px; height: 20px; margin-left: -6px; border-radius: 6px; background: #f97316; border: 2px solid #fff; }
   #bar .boss { position: absolute; right: -6px; top: -7px; font-size: 20px; }
+  #wpn { position: fixed; left: 12px; top: calc(env(safe-area-inset-top) + 44px); z-index: 4; pointer-events: none;
+    background: rgba(255,248,221,.92); border: 2px solid #f0a500; border-radius: 12px; padding: 4px 10px; font-weight: 800; font-size: 14px; }
   #menuBtn { position: fixed; top: calc(env(safe-area-inset-top) + 40px); right: 10px; z-index: 5; width: 38px; height: 38px; border: 0;
     border-radius: 12px; background: rgba(255,255,255,.8); font-size: 18px; cursor: pointer; }
   #toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 92px); transform: translateX(-50%); z-index: 6; pointer-events: none;
@@ -61,6 +63,7 @@
 <canvas id="cv"></canvas>
 <div id="hud" class="hidden"><span class="lv" id="lvl">第 1 關</span><div id="bar"><div class="fill" id="barFill"></div><div class="op hidden" id="barOp"></div><span class="boss">👹</span></div></div>
 <button id="menuBtn" class="hidden" aria-label="選單">☰</button>
+<div id="wpn" class="hidden"></div>
 <div id="toast"></div>
 <div id="hint" class="hidden">← 左右滑動帶領小兵 →</div>
 
@@ -72,6 +75,8 @@
       <b style="background:#2f7df6">+10 ×2</b><span>藍門：小兵變多</span>
       <b style="background:#e5484d">−8 ÷2</b><span>紅門：小兵變少</span>
       <b style="background:#8b5cf6">突襲</b><span>連線限定：抽三成小兵去偷襲對手</span>
+      <b style="background:#5b6577">% x² √ ?</b><span>數學門：x 是你現在的小兵數，有百分比、平方、開根號、連續運算和神秘門，算算看哪邊多！</span>
+      <b style="background:#f0a500">🗡️🏹🛡️</b><span>武器：撿起來整隊換裝，還有 🔨 💣</span>
     </div>
     <input id="name" maxlength="10" placeholder="你的名字">
     <button class="big" id="goSolo">單人闖關</button>
@@ -103,69 +108,132 @@
 <script>
 'use strict';
 // ================= 遊戲邏輯 =================
-const LANE = 10, HALF = 5, SPEED = 15, MAXN = 9999, OPX = 13, MAXSPOT = 220;
-const BLUE = '#2f7df6', RED = '#e5484d', PURPLE = '#8b5cf6';
+const LANE = 10, HALF = 5, MAXN = 9999, OPX = 13, MAXSPOT = 220;
+const BLUE = '#2f7df6', RED = '#e5484d', PURPLE = '#8b5cf6', MYST = '#5b6577';
 
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const isBad = g => g.op === '-' || g.op === '/' || g.op === 'raid';
+// 門的好壞在產生賽道時就算好（good），顏色照這個畫；突襲門一律算壞門
+const isBad = g => g.op === 'raid' || (g.good === undefined ? (g.op === '-' || g.op === '/' || g.op === 'sqrt') : !g.good);
 function applyOp(n, g) {
   switch (g.op) {
     case '+': return n + g.v;
     case '-': return n - g.v;
     case 'x': return n * g.v;
     case '/': return Math.floor(n / g.v);
+    case '%': return n + Math.trunc(n * g.v / 100);        // +50%、−25%
+    case 'sq': return n * n;                                // 平方
+    case 'sqrt': return Math.floor(Math.sqrt(n));           // 開根號
+    case 'am': return (n + g.a) * g.b;                      // 先加再乘
+    case 'ms': return n * g.b - g.a;                        // 先乘再減
+    case '?': return applyOp(n, g.in);                      // 神秘門
     case 'raid': return n - Math.floor(n * 0.3);
   }
   return n;
 }
-function opLabel(g) { return g.op === '+' ? '+' + g.v : g.op === '-' ? '−' + g.v : g.op === 'x' ? '×' + g.v : g.op === '/' ? '÷' + g.v : '突襲'; }
+function opLabel(g, open) {
+  switch (g.op) {
+    case '+': return '+' + g.v;
+    case '-': return '−' + g.v;
+    case 'x': return '×' + g.v;
+    case '/': return '÷' + g.v;
+    case '%': return (g.v > 0 ? '+' : '−') + Math.abs(g.v) + '%';
+    case 'sq': return 'x²';
+    case 'sqrt': return '√x';
+    case 'am': return `(x+${g.a})×${g.b}`;
+    case 'ms': return `x×${g.b}−${g.a}`;
+    case '?': return open ? opLabel(g.in) : '?';
+  }
+  return '突襲';
+}
+const gateColor = g => g.op === 'raid' ? PURPLE : g.op === '?' && !g.done ? MYST : isBad(g) ? RED : BLUE;
+
+// 武器：撿到後整隊換裝，一次只能拿一種，撿新的會換掉舊的
+const WPN = {
+  sword:  { icon: '🗡️', name: '長劍', desc: '打敵兵一換二' },
+  bow:    { icon: '🏹', name: '弓箭', desc: '先射倒四成敵兵' },
+  shield: { icon: '🛡️', name: '盾牌', desc: '擋 3 次機關或落石' },
+  hammer: { icon: '🔨', name: '大鎚', desc: '打大王傷害兩倍' },
+  bomb:   { icon: '💣', name: '炸彈', desc: '炸飛下一隊敵兵' },
+};
+const WPN_KEYS = Object.keys(WPN);
+const lv12 = l => Math.min(l, 12);
+const speedOf = level => 14 + lv12(level) * 0.6;
 
 // 同一組種子 → 同一條賽道（連線時兩人跑的是一樣的路）
+// 關卡越高：跑越快、紅門越多、機關越密、敵兵越多、大王越硬
 function genTrack(seed, level, duo) {
   const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const L = lv12(level), bias = L * 0.015;
   const segs = []; let z = 40, e = 5, raidLeft = duo ? 2 : 0;
-  const count = 12 + Math.min(level, 12);
+  const count = 12 + L;
+  const gap = (i, a, b) => Math.round(ri(a, b) * Math.max(0.7, 1 - i / count * 0.2 - L * 0.012));
+  const addWeapon = (wz, i) => {
+    if (i < 1 || R() > 0.3 + L * 0.01) return;
+    segs.push({ k: 'wpn', z: wz, x: (R() < 0.5 ? -1 : 1) * (1.8 + R() * 1.2), w: WPN_KEYS[ri(0, WPN_KEYS.length - 1)] });
+  };
   for (let i = 0; i < count; i++) {
     const r = R();
-    const type = i < 2 ? 'gate' : r < 0.5 ? 'gate' : r < 0.67 ? 'saw' : r < 0.82 ? 'pit' : 'foe';
+    const type = i < 2 ? 'gate' : r < 0.5 - bias ? 'gate' : r < 0.67 - bias * 0.5 ? 'saw' : r < 0.82 - bias * 0.3 ? 'pit' : 'foe';
+    let step;
     if (type === 'gate') {
-      const mk = () => {
+      // 各種數學運算：加減乘除、百分比、平方、開根號、先加再乘、先乘再減、神秘門
+      const basic = () => {
         const q = R();
-        if (q < 0.42) return { op: '+', v: Math.max(3, Math.round(e * (0.2 + R() * 0.6)) + ri(2, 8)) };
-        if (q < 0.62) return { op: 'x', v: e < 60 && R() < 0.35 ? 3 : 2 };
-        if (q < 0.86) return { op: '-', v: Math.max(2, Math.round(e * (0.2 + R() * 0.4))) };
-        return { op: '/', v: 2 };
+        if (q < 0.34 - bias) return { op: '+', v: Math.max(3, Math.round(e * (0.2 + R() * 0.6)) + ri(2, 8)) };
+        if (q < 0.52 - bias * 1.5) return { op: 'x', v: e < 30 && L >= 3 && R() < 0.25 ? 4 : e < 60 && R() < 0.35 ? 3 : 2 };
+        if (q < 0.82) return { op: '-', v: Math.max(2, Math.round(e * (0.2 + R() * 0.4))) };
+        return { op: '/', v: L >= 3 && R() < 0.4 ? 3 : 2 };
+      };
+      const fancy = () => {
+        const q = R();
+        if (q < 0.3) return { op: '%', v: R() < 0.55 - bias ? [20, 50, 100][ri(0, 2)] : -[25, 50][ri(0, 1)] };
+        if (q < 0.45) return e <= 25 ? { op: 'sq' } : { op: 'sqrt' };
+        if (q < 0.55) return { op: 'sqrt' };
+        if (q < 0.75) return { op: 'am', a: ri(2, 4 + L), b: ri(2, 3) };
+        if (q < 0.88) return { op: 'ms', a: Math.max(3, Math.round(e * (0.6 + R() * 1.2))), b: 2 };
+        return { op: '?', in: basic() };
+      };
+      const mk = () => {
+        const g = R() < 0.3 + L * 0.03 ? fancy() : basic();
+        g.good = Math.min(MAXN, applyOp(e, g)) >= e;
+        return g;
       };
       let a = mk(), b = mk();
-      if (isBad(a) && isBad(b)) a = { op: '+', v: Math.max(4, Math.round(e * 0.4)) };
-      if (duo && raidLeft > 0 && i > 3 && R() < 0.4) { b = { op: 'raid' }; if (isBad(a)) a = { op: 'x', v: 2 }; raidLeft--; }
+      // 前幾關一定有一個好門；後面的關卡偶爾兩個都是壞門，只能挑比較不痛的
+      if (isBad(a) && isBad(b) && (L < 5 || R() < 0.7)) a = { op: '+', v: Math.max(4, Math.round(e * 0.4)), good: true };
+      if (duo && raidLeft > 0 && i > 3 && R() < 0.4) { b = { op: 'raid' }; if (isBad(a)) a = { op: 'x', v: 2, good: true }; raidLeft--; }
       if (R() < 0.5) [a, b] = [b, a];
       segs.push({ k: 'gate', z, side: -1, ...a, pair: i }, { k: 'gate', z, side: 1, ...b, pair: i });
-      e = Math.min(MAXN, Math.max(applyOp(e, a), applyOp(e, b)));
-      z += ri(30, 40);
+      e = Math.min(MAXN, Math.max(1, applyOp(e, a), applyOp(e, b)));
+      step = gap(i, 30, 40);
     } else if (type === 'saw') {
-      segs.push({ k: 'saw', z, w: 1.6 + R() * 1.2, amp: 2 + R() * 2, freq: 1 + R() * 1.2 + level * 0.06, ph: R() * 6 });
-      z += ri(26, 34);
+      const s = { k: 'saw', z, w: 1.6 + R() * 1.2, amp: 2 + R() * 2, freq: 1 + R() * 1.2 + L * 0.08, ph: R() * 6 };
+      segs.push(s);
+      if (L >= 4 && R() < 0.15 + L * 0.03) segs.push({ ...s, z: z + 0.01, ph: s.ph + Math.PI, freq: s.freq * 0.8 }); // 兩片鋸片
+      step = gap(i, 26, 34);
     } else if (type === 'pit') {
-      const w = 2.6 + R() * 1.6, where = ri(0, 2);
+      const w = 2.6 + R() * 1.6 + L * 0.1, where = ri(0, 2);
       const xa = where === 0 ? -HALF : where === 1 ? HALF - w : -w / 2;
       segs.push({ k: 'pit', z, xa, xb: xa + w, d: 3 });
-      z += ri(28, 34);
+      step = gap(i, 28, 34);
     } else {
-      const n = Math.max(3, Math.round(e * (0.22 + R() * 0.22 + level * 0.012)));
+      const n = Math.max(3, Math.round(e * (0.22 + R() * 0.22 + L * 0.02)));
       segs.push({ k: 'foe', z, n, n0: n });
       e = Math.max(1, e - n);
-      z += ri(30, 38);
+      step = gap(i, 30, 38);
     }
+    addWeapon(z + step / 2, i);
+    z += step;
   }
   const bossZ = z + 30;
-  const hp = Math.max(8, Math.round(e * (0.3 + Math.min(level, 10) * 0.025)));
+  const hp = Math.max(8 + L * 5, Math.round(e * Math.min(0.8, 0.32 + L * 0.04)));
   return { segs, bossZ, hp };
 }
 
 function newGame(seed, level, duo) {
   const tr = genTrack(seed, level, duo);
-  return { tr, seed, level, duo, z: 0, x: 0, tx: 0, n: 5, ph: 'count', t: 0, cd: 3.2, foe: null, acc: 0,
+  return { tr, seed, level, duo, speed: speedOf(level), z: 0, x: 0, tx: 0, n: 5, ph: 'count', t: 0, cd: 3.2, foe: null, acc: 0,
+    wpn: null, shield: 0, rockT: 0, rocks: [],
     boss: { hp: tr.hp, max: tr.hp, hit: 0 }, won: false, dmg: 0, shake: 0 };
 }
 const formR = n => Math.min(2.8, 0.3 * Math.sqrt(Math.max(1, n)) + 0.15);
@@ -182,6 +250,20 @@ function kill(G, k, where) {
   }
   return k;
 }
+function setWeapon(G, w) {
+  G.wpn = w; G.shield = w === 'shield' ? 3 : 0;
+  onWeapon(G);
+}
+// 盾牌擋一次：回傳 true 表示擋下了
+function useShield(G) {
+  if (G.wpn !== 'shield' || G.shield <= 0) return false;
+  G.shield--;
+  popText(G.x, G.z, '🛡️ 擋下！', '#0e9f6e');
+  sfx('block');
+  if (G.shield <= 0) setWeapon(G, null); else onWeapon(G);
+  return true;
+}
+function boom(x, z, n, col) { for (let j = 0; j < n; j++) puff(x + (Math.random() - .5) * 4, z + (Math.random() - .5) * 2, col); }
 
 function stepGame(G, dt) {
   G.t += dt;
@@ -191,7 +273,7 @@ function stepGame(G, dt) {
   G.tx = Math.max(-lim, Math.min(lim, G.tx));
   G.x += (G.tx - G.x) * Math.min(1, dt * 14);
   if (G.ph === 'run') {
-    G.z += SPEED * dt;
+    G.z += G.speed * dt;
     for (const s of G.tr.segs) {
       if (s.done) continue;
       if (s.k === 'gate' && G.z >= s.z) {
@@ -201,9 +283,16 @@ function stepGame(G, dt) {
         const before = G.n;
         if (g.op === 'raid') { const send = Math.floor(G.n * 0.3); G.n -= send; if (send > 0) onRaidSent(send); }
         else G.n = Math.min(MAXN, Math.max(0, applyOp(G.n, g)));
-        popText(G.x, G.z, opLabel(g), isBad(g) && g.op !== 'raid' ? RED : g.op === 'raid' ? PURPLE : BLUE);
-        if (G.n < before && g.op !== 'raid') kill(G, 0);
-        sfx(isBad(g) ? 'bad' : 'good');
+        const gain = g.op === 'raid' ? 0 : G.n - before;
+        popText(G.x, G.z, g.op === 'raid' ? '突襲' : `${opLabel(g, true)} → ${G.n}`, g.op === 'raid' ? PURPLE : gain >= 0 ? BLUE : RED);
+        sfx(gain < 0 || g.op === 'raid' ? 'bad' : 'good');
+      } else if (s.k === 'wpn' && G.z >= s.z) {
+        s.done = true;
+        if (Math.abs(G.x - s.x) < 1.3 + R * 0.6) {
+          s.got = true; setWeapon(G, s.w);
+          popText(G.x, G.z, WPN[s.w].icon + ' ' + WPN[s.w].name, '#f08a00');
+          sfx('pick');
+        }
       } else if ((s.k === 'saw' || s.k === 'pit') && G.z >= s.z) {
         s.done = true;
         const M = Math.min(MAXSPOT, G.n), hits = [];
@@ -211,27 +300,58 @@ function stepGame(G, dt) {
         if (s.k === 'saw') { const sx = sawX(s, G.t); xa = sx - s.w / 2 - 0.25; xb = sx + s.w / 2 + 0.25; }
         else { xa = s.xa; xb = s.xb; }
         for (let i = 0; i < M; i++) { const p = spot(i, M, R); const wx = G.x + p[0]; if (wx > xa && wx < xb) hits.push(p); }
-        if (hits.length) { kill(G, Math.max(1, hits.length * G.n / M), hits); sfx('hurt'); G.shake = 0.25; }
-      } else if (s.k === 'foe' && G.z >= s.z - R - formR(s.n) - 0.6) {
-        G.ph = 'fight'; G.foe = s; G.acc = 0; G.rate = Math.max(6, Math.min(G.n, s.n) * 1.4);
+        if (hits.length && !useShield(G)) { kill(G, Math.max(1, hits.length * G.n / M), hits); sfx('hurt'); G.shake = 0.25; }
+      } else if (s.k === 'foe') {
+        const dist = s.z - G.z;
+        if (G.wpn === 'bow' && !s.shot && dist < 24) { // 弓箭：接近時先射一輪
+          s.shot = true;
+          const k = Math.min(s.n - 1, Math.round(Math.min(s.n * 0.4, G.n * 0.6)));
+          if (k > 0) { s.n -= k; boom(0, s.z, Math.min(16, k), '#ff6b6b'); popText(G.x, G.z, '🏹 射倒 ' + k, '#0e9f6e'); sfx('good'); }
+        }
+        if (dist <= R + formR(s.n) + 0.6) {
+          if (G.wpn === 'bomb') { // 炸彈：整隊炸飛
+            boom(0, s.z, 30, '#ffb020'); popText(G.x, G.z, '💣 轟！', '#f08a00');
+            s.n = 0; s.done = true; G.shake = 0.4; sfx('boom'); setWeapon(G, null);
+          } else { G.ph = 'fight'; G.foe = s; G.acc = 0; G.rate = Math.max(6, Math.min(G.n, s.n) * 1.4); }
+        }
       }
     }
-    if (G.z >= G.tr.bossZ - 7) { G.ph = 'boss'; G.acc = 0; G.rate = Math.max(8, Math.min(G.n, G.boss.hp) * 0.9); }
+    if (G.ph === 'run' && G.z >= G.tr.bossZ - 7) {
+      G.ph = 'boss'; G.acc = 0; G.rate = Math.max(8, Math.min(G.n, G.boss.hp) * 0.9);
+      if (G.wpn === 'bow') { const k = Math.round(Math.min(G.boss.hp * 0.2, G.n * 0.5)); G.boss.hp -= k; popText(G.x, G.z, '🏹 射中 ' + k, '#0e9f6e'); }
+      if (G.wpn === 'bomb') { const k = Math.round(G.boss.max * 0.25); G.boss.hp -= k; boom(0, G.tr.bossZ, 30, '#ffb020'); popText(G.x, G.z, '💣 −' + k, '#f08a00'); sfx('boom'); setWeapon(G, null); }
+    }
   } else if (G.ph === 'fight') {
-    const f = G.foe;
+    const f = G.foe, mult = G.wpn === 'sword' ? 2 : 1;
     G.acc += G.rate * dt;
-    const k = Math.min(Math.floor(G.acc), f.n, G.n);
+    const k = Math.min(Math.floor(G.acc), Math.ceil(f.n / mult), G.n);
     if (k > 0) {
-      G.acc -= k; f.n -= k; kill(G, k);
+      G.acc -= k; f.n = Math.max(0, f.n - k * mult); kill(G, k);
       for (let j = 0; j < Math.min(k, 6); j++) puff((Math.random() - .5) * formR(f.n + k) * 2, f.z - 0.5, '#ff6b6b');
       if (Math.random() < 0.5) sfx('clash');
     }
     if (f.n <= 0) { f.done = true; G.ph = 'run'; G.foe = null; }
   } else if (G.ph === 'boss') {
-    G.z = Math.min(G.z + SPEED * 0.25 * dt, G.tr.bossZ - 4.2);
+    const L = lv12(G.level), mult = G.wpn === 'hammer' ? 2 : 1;
+    G.z = Math.min(G.z + G.speed * 0.25 * dt, G.tr.bossZ - 4.2);
     G.acc += G.rate * dt;
-    const k = Math.min(Math.floor(G.acc), G.boss.hp, G.n);
-    if (k > 0) { G.acc -= k; G.boss.hp -= k; G.boss.hit = 0.12; kill(G, k); G.shake = 0.1; if (Math.random() < 0.6) sfx('clash'); }
+    const k = Math.min(Math.floor(G.acc), Math.ceil(G.boss.hp / mult), G.n);
+    if (k > 0) { G.acc -= k; G.boss.hp = Math.max(0, G.boss.hp - k * mult); G.boss.hit = 0.12; kill(G, k); G.shake = 0.1; if (Math.random() < 0.6) sfx('clash'); }
+    // 大王會丟石頭反擊，關卡越高丟越快越痛
+    G.rockT += dt;
+    if (G.boss.hp > 0 && G.rockT >= Math.max(0.9, 2.4 - L * 0.13)) {
+      G.rockT = 0;
+      G.rocks.push({ t: 0, x: G.x + (Math.random() - .5) * 2 });
+    }
+  }
+  for (let i = G.rocks.length - 1; i >= 0; i--) { // 石頭飛行 0.6 秒後落地
+    const r = G.rocks[i]; r.t += dt;
+    if (r.t >= 0.6) {
+      G.rocks.splice(i, 1);
+      if (G.ph !== 'boss') continue;
+      boom(r.x, G.z, 10, '#8b8796'); G.shake = 0.3;
+      if (!useShield(G)) { kill(G, Math.max(1, G.n * (0.03 + lv12(G.level) * 0.006))); sfx('hurt'); }
+    }
   }
   if (G.ph !== 'done') {
     if (G.boss.hp <= 0) { G.ph = 'done'; G.won = true; finish(G); }
@@ -257,7 +377,7 @@ let cam = { x: 0, z: -10 };
 function P(x, y, z) { const dz = z - cam.z; if (dz < 0.6) return null; const s = F / dz; return [W / 2 + (x - cam.x) * s, HZ + (CAMY - y) * s, s]; }
 
 // 小兵圖（預先畫好，之後只縮放貼上）
-function makeSoldier(color, dark, frame) {
+function makeSoldier(color, dark, frame, wpn) {
   const c = document.createElement('canvas'), S = 3; c.width = 40 * S; c.height = 52 * S;
   const g = c.getContext('2d'); g.scale(S, S);
   g.fillStyle = '#3a3f4b';
@@ -270,13 +390,44 @@ function makeSoldier(color, dark, frame) {
   g.fillStyle = '#222'; g.beginPath(); g.arc(16.5, 20, 1.6, 0, 7); g.arc(23.5, 20, 1.6, 0, 7); g.fill();
   g.fillStyle = dark; g.beginPath(); g.arc(20, 15, 11.5, Math.PI, 0); g.lineTo(32, 16); g.lineTo(8, 16); g.fill();
   g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(15, 9, 3.5, 2, -0.5, 0, 7); g.fill();
+  if (wpn) drawWeaponOn(g, wpn, frame);
   return c;
 }
-const SPR = {
-  me: [makeSoldier('#4b8ef7', '#1f5fd6', 0), makeSoldier('#4b8ef7', '#1f5fd6', 1)],
-  op: [makeSoldier('#ffa23a', '#e66a00', 0), makeSoldier('#ffa23a', '#e66a00', 1)],
-  foe: [makeSoldier('#ef5350', '#b71c1c', 0), makeSoldier('#ef5350', '#b71c1c', 1)],
-};
+// 小兵手上的武器
+function drawWeaponOn(g, w, frame) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const sw = frame ? 1 : 0;
+  if (w === 'sword') {
+    g.strokeStyle = '#e8edf3'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(31, 31); g.lineTo(37 + sw, 8); g.stroke();
+    g.strokeStyle = '#8a95a5'; g.lineWidth = 1; g.beginPath(); g.moveTo(31.5, 29); g.lineTo(36.5 + sw, 10); g.stroke();
+    g.strokeStyle = '#a0662b'; g.lineWidth = 3; g.beginPath(); g.moveTo(27, 29); g.lineTo(35, 31); g.stroke();
+  } else if (w === 'bow') {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 2.5; g.beginPath(); g.arc(30, 28, 11, -1.2, 1.2); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(30 + 11 * Math.cos(-1.2), 28 + 11 * Math.sin(-1.2)); g.lineTo(30 + 11 * Math.cos(1.2), 28 + 11 * Math.sin(1.2)); g.stroke();
+  } else if (w === 'shield') {
+    g.fillStyle = '#ffd23f'; g.strokeStyle = '#a06a00'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(5, 24); g.lineTo(17, 24); g.lineTo(17, 33); g.quadraticCurveTo(11, 42, 5, 33); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e5484d'; g.beginPath(); g.arc(11, 30, 2.5, 0, 7); g.fill();
+  } else if (w === 'hammer') {
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(31, 33); g.lineTo(34 + sw, 12); g.stroke();
+    g.fillStyle = '#6d7480'; g.strokeStyle = '#3a3f4b'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(27 + sw, 6, 14, 8, 2); g.fill(); g.stroke();
+  } else if (w === 'bomb') {
+    g.fillStyle = '#23232b'; g.beginPath(); g.arc(33, 30, 5.5, 0, 7); g.fill();
+    g.strokeStyle = '#c9a36a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(35, 25); g.quadraticCurveTo(38, 21, 37, 19); g.stroke();
+    g.fillStyle = frame ? '#ffd23f' : '#ff7a00'; g.beginPath(); g.arc(37, 18.5, 1.8, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(31.5, 28.5, 1.5, 0, 7); g.fill();
+  }
+}
+const TEAM = { me: ['#4b8ef7', '#1f5fd6'], op: ['#ffa23a', '#e66a00'], foe: ['#ef5350', '#b71c1c'] };
+const sprCache = {};
+// 依隊伍和武器取小兵圖（第一次用到才畫）
+function spr(team, wpn) {
+  const key = team + (wpn || '');
+  if (!sprCache[key]) sprCache[key] = [0, 1].map(f => makeSoldier(TEAM[team][0], TEAM[team][1], f, wpn));
+  return sprCache[key];
+}
+const SPR = { foe: spr('foe') };
 
 const fx = [], texts = [];
 function puff(x, z, col) { if (fx.length < 260) fx.push({ x, z, y: 0.5, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 3, vz: (Math.random() - .5) * 2, t: 0, col }); }
@@ -340,21 +491,33 @@ function gatePanel(ox, g, t) {
   const xa = ox + (g.side < 0 ? -HALF + 0.1 : 0.15), xb = ox + (g.side < 0 ? -0.15 : HALF - 0.1);
   let a = 1;
   if (g.done) { const k = (t - g.hitAt) * 3; if (g.picked) a = Math.max(0, 1 - k); else a = 0.35; if (a <= 0) return; }
-  const col = g.op === 'raid' ? PURPLE : isBad(g) ? RED : BLUE;
+  const col = gateColor(g);
   const bl = P(xa, 0, g.z), br = P(xb, 0, g.z), tr = P(xb, 3, g.z), tl = P(xa, 3, g.z);
   if (!bl) return;
   ctx.globalAlpha = a * 0.55; quad(bl, br, tr, tl, col);
   ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(1, bl[2] * 0.08);
   ctx.beginPath(); ctx.moveTo(bl[0], bl[1]); ctx.lineTo(tl[0], tl[1]); ctx.lineTo(tr[0], tr[1]); ctx.lineTo(br[0], br[1]); ctx.stroke();
   ctx.fillStyle = col; ctx.fillRect(tl[0], tl[1] - bl[2] * 0.2, tr[0] - tl[0], bl[2] * 0.25);
-  const fs = Math.max(10, bl[2] * 1.5 * (g.op === 'raid' ? 0.7 : 1));
+  const txt = opLabel(g, g.done);
+  const fs = Math.max(9, bl[2] * 1.5 * Math.min(1, 3.4 / Math.max(2, txt.length)) * (g.op === 'raid' ? 0.75 : 1));
   ctx.font = `900 ${fs}px -apple-system, "PingFang TC", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineWidth = fs * 0.14; ctx.strokeStyle = 'rgba(0,0,0,.35)';
   const cx = (bl[0] + br[0]) / 2, cy = (bl[1] + tl[1]) / 2;
-  ctx.strokeText(opLabel(g), cx, cy); ctx.fillStyle = '#fff'; ctx.fillText(opLabel(g), cx, cy);
+  ctx.strokeText(txt, cx, cy); ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy);
   ctx.globalAlpha = 1;
 }
 
+function drawPickup(ox, s, t) {
+  const y = 1.3 + Math.sin(t * 4 + s.z) * 0.25;
+  const p = P(ox + s.x, y, s.z), b = P(ox + s.x, 0, s.z); if (!p) return;
+  const r = p[2] * 0.75;
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(b[0], b[1], r * 0.8, r * 0.25, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.beginPath(); ctx.arc(p[0], p[1], r * 1.35, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff8dd'; ctx.strokeStyle = '#f0a500'; ctx.lineWidth = Math.max(1.5, r * 0.12);
+  ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.font = `${Math.max(8, r * 1.15)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(WPN[s.w].icon, p[0], p[1] + r * 0.05);
+}
 function drawSaw(ox, s, t) {
   const x = ox + sawX(s, t);
   // 軌道
@@ -466,6 +629,7 @@ function render(dt) {
       if (s.k === 'gate') items.push({ z: s.z, f: () => gatePanel(ox, mine ? s : { ...s, done: false }, t) });
       else if (s.k === 'saw') items.push({ z: s.z, f: () => drawSaw(ox, s, t) });
       else if (s.k === 'pit') items.push({ z: s.z + 5, f: () => drawPit(ox, s) });
+      else if (s.k === 'wpn' && !(mine && s.got)) items.push({ z: s.z, f: () => drawPickup(ox, s, t) });
       else if (s.k === 'foe' && mine && s.n > 0) {
         items.push(...drawCrowd(SPR.foe, ox, 0, s.z, s.n, t, null, 1));
         items.push({ z: s.z - 0.01, f: () => label(0, 2.6, s.z, s.n, '#d92d20') });
@@ -473,12 +637,17 @@ function render(dt) {
     }
     if (G.tr.bossZ < zmax) items.push({ z: G.tr.bossZ, f: () => drawBoss(ox, mine ? G : { ...G, boss: oppBoss(), ghost: true }, t) });
   }
-  items.push(...drawCrowd(SPR.me, 0, G.x, G.z, G.n, t, meDisp, 1));
+  items.push(...drawCrowd(spr('me', G.wpn), 0, G.x, G.z, G.n, t, meDisp, 1));
+  for (const r of G.rocks) { // 大王丟的石頭
+    const k = r.t / 0.6, z = G.tr.bossZ - 1 + (G.z - G.tr.bossZ + 1) * k, y = 6 * (1 - k) + Math.sin(k * Math.PI) * 3;
+    items.push({ z, f: () => { const p = P(r.x, y, z); if (!p) return; ctx.fillStyle = '#7b7787'; ctx.strokeStyle = '#3d3a46'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p[0], p[1], p[2] * 0.7, 0, 7); ctx.fill(); ctx.stroke(); } });
+  }
   if (G.n > 0) items.push({ z: G.z - 0.01, f: () => label(G.x, 2.4, G.z, G.n, BLUE) });
   if (opp && G.duo) {
-    oppD.z += ((opp.z + (opp.ph === 'run' ? SPEED * (performance.now() - opp.at) / 1000 : 0)) - oppD.z) * Math.min(1, dt * 8);
+    oppD.z += ((opp.z + (opp.ph === 'run' ? G.speed * (performance.now() - opp.at) / 1000 : 0)) - oppD.z) * Math.min(1, dt * 8);
     oppD.x += (opp.x - oppD.x) * Math.min(1, dt * 8);
-    items.push(...drawCrowd(SPR.op, OPX, oppD.x, oppD.z, opp.n, t, null, 0.9));
+    items.push(...drawCrowd(spr('op', WPN[opp.w] ? opp.w : null), OPX, oppD.x, oppD.z, opp.n, t, null, 0.9));
     if (opp.n > 0) items.push({ z: oppD.z - 0.01, f: () => label(OPX + oppD.x, 2.4, oppD.z, `${opp.name} ${opp.n}`, '#ea7a00') });
   }
   let edge = null;
@@ -524,7 +693,7 @@ function sfx(kind) {
   try {
     if (!AC) return;
     const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime;
-    const f = { good: [520, 880, 'triangle'], bad: [300, 160, 'sawtooth'], hurt: [200, 90, 'square'], clash: [180 + Math.random() * 80, 120, 'square'], win: [520, 1040, 'triangle'] }[kind];
+    const f = { pick: [660, 1320, 'triangle'], block: [900, 600, 'triangle'], boom: [160, 40, 'sawtooth'], good: [520, 880, 'triangle'], bad: [300, 160, 'sawtooth'], hurt: [200, 90, 'square'], clash: [180 + Math.random() * 80, 120, 'square'], win: [520, 1040, 'triangle'] }[kind];
     o.type = f[2]; o.frequency.setValueAtTime(f[0], n); o.frequency.exponentialRampToValueAtTime(f[1], n + 0.15);
     g.gain.setValueAtTime(kind === 'clash' ? 0.03 : 0.08, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.2);
     o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n + 0.22);
@@ -546,8 +715,14 @@ function begin(seed, lv, duo) {
   opp = duo ? { z: 0, x: 0, n: 5, ph: 'count', at: performance.now(), name: oppName() } : null; oppD = { z: 0, x: 0 };
   show('menu', false); show('over', false); show('wait', false); show('hud', true); show('menuBtn', true);
   $('lvl').textContent = duo ? '連線對戰' : `第 ${lv} 關`;
-  show('barOp', duo);
+  show('barOp', duo); show('wpn', false);
   const h = $('hint'); show('hint', true); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 3500);
+}
+function onWeapon(g) {
+  if (g !== G) return;
+  const w = WPN[g.wpn];
+  show('wpn', !!w);
+  if (w) $('wpn').textContent = `${w.icon} ${w.name}：${g.wpn === 'shield' ? `還能擋 ${g.shield} 次` : w.desc}`;
 }
 function oppName() { return roomInfo?.players.find(p => p.id !== myId)?.name || '對手'; }
 
@@ -569,7 +744,7 @@ function finish(g) {
       if (g.won) {
         const stars = g.n >= g.boss.max * 0.8 ? 3 : g.n >= g.boss.max * 0.3 ? 2 : 1;
         $('overTitle').textContent = '過關！' + '⭐'.repeat(stars);
-        $('overText').textContent = `岩石大王倒下了！還剩 ${g.n} 隻小兵。`;
+        $('overText').textContent = `岩石大王倒下了！還剩 ${g.n} 隻小兵。下一關會跑更快、機關更多，大王也更硬。`;
         level = g.level + 1; localStorage.setItem('rush.level', level);
         $('again').textContent = `下一關（第 ${level} 關）`;
       } else {
@@ -604,7 +779,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function toMenu() {
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
   mode = 'menu'; roomInfo = null; lastResult = null;
-  show('over', false); show('wait', false); show('hud', false); show('menuBtn', false); show('hint', false); show('menu', true);
+  show('over', false); show('wait', false); show('hud', false); show('menuBtn', false); show('hint', false); show('wpn', false); show('menu', true);
   $('goOnline').disabled = false;
   G = newGame(1, 1, false); G.ph = 'menu';
 }
@@ -697,14 +872,14 @@ let last = performance.now(), sendT = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (G) {
-    if (G.ph === 'menu') { G.t += dt; G.z += SPEED * 0.35 * dt; if (G.z > G.tr.bossZ - 20) G.z = 0; G.x = Math.sin(G.t * 0.7) * 1.5; G.n = 12; }
+    if (G.ph === 'menu') { G.t += dt; G.z += G.speed * 0.35 * dt; if (G.z > G.tr.bossZ - 20) G.z = 0; G.x = Math.sin(G.t * 0.7) * 1.5; G.n = 12; }
     else {
       const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
       if (kx) G.tx += kx * 11 * dt;
       stepGame(G, dt);
       $('barFill').style.width = Math.min(100, G.z / G.tr.bossZ * 100) + '%';
       if (opp) $('barOp').style.left = Math.min(100, oppD.z / G.tr.bossZ * 100) + '%';
-      if (mode === 'online' && (sendT -= dt) <= 0) { sendT = 0.1; send({ t: 'st', z: +G.z.toFixed(2), x: +G.x.toFixed(2), n: G.n, ph: G.ph }); }
+      if (mode === 'online' && (sendT -= dt) <= 0) { sendT = 0.1; send({ t: 'st', z: +G.z.toFixed(2), x: +G.x.toFixed(2), n: G.n, ph: G.ph, w: G.wpn || '' }); }
     }
     render(dt);
   }
