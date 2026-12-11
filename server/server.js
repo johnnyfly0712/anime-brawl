@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 import { createWorld, addPlayer, step, snapshot } from '../src/sim.js';
 import { createBot, botInput } from '../src/ai.js';
 import { createGomokuServer } from './gomoku.js';
+import { createBoxingServer, handleBoxingHttp } from './boxing.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, '..', 'dist');
@@ -19,6 +20,7 @@ const TICK = 1 / 60;
 const server = http.createServer((req, res) => {
   if (req.url === '/health') { res.writeHead(200); return res.end('ok'); }
   const url = req.url.split('?')[0];
+  if (handleBoxingHttp(url, res)) return;
   if (url === '/gomoku') { res.writeHead(301, { Location: '/gomoku/' }); return res.end(); }
   if (url === '/gomoku/') {
     return fs.readFile(path.join(__dirname, '..', 'gomoku', 'index.html'), (err, data) => {
@@ -37,9 +39,10 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ noServer: true });
 const gomokuWss = createGomokuServer();
+const boxingWss = createBoxingServer();
 server.on('upgrade', (req, socket, head) => {
   const url = req.url.split('?')[0];
-  const target = url === '/ws' ? wss : url === '/gomoku/ws' ? gomokuWss : null;
+  const target = url === '/ws' ? wss : url === '/gomoku/ws' ? gomokuWss : url === '/boxing/ws' ? boxingWss : null;
   if (!target) return socket.destroy();
   target.handleUpgrade(req, socket, head, ws => target.emit('connection', ws, req));
 });

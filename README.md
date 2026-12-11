@@ -5,6 +5,9 @@
 ## 五子棋
 同一個伺服器也提供連線五子棋，網址是 `/gomoku/`（例如 `https://anime-brawl.onrender.com/gomoku/`）。兩人輸入同一組房間密碼對戰，也可以同一台輪流下或和電腦下。程式在 `gomoku/index.html` 和 `server/gomoku.js`，不需要 build。
 
+## 拳王對決（拳擊）
+同一個伺服器也提供雙人連線拳擊對打，網址是 `/boxing/`（例如 `https://anime-brawl.onrender.com/boxing/`）。兩人輸入同一組房間密碼（不分大小寫）就會進同一間房開打，也可以打電腦（三種難度）或同一台鍵盤雙人。支援鍵盤和手機觸控。程式在 `boxing/index.html`、`boxing/sim.js`（遊戲邏輯，網頁和伺服器共用）和 `server/boxing.js`，不需要 build。
+
 ## 本機執行
 ```
 npm install
@@ -27,3 +30,4 @@ npm start        # 開 http://localhost:3000
 - `src/main.js`：選單、大廳、單機迴圈、連線用戶端。
 - `server/server.js`：Node.js + WebSocket 伺服器，房間與伺服器權威模擬。
 - `server/gomoku.js`、`gomoku/index.html`：五子棋房間與網頁。
+- `server/boxing.js`、`boxing/`：拳擊房間、遊戲邏輯與網頁。
