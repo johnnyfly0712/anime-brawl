@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 import { createWorld, addPlayer, step, snapshot } from '../src/sim.js';
 import { createBot, botInput } from '../src/ai.js';
 import { createGomokuServer } from './gomoku.js';
+import { createTowerServer } from './tower.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, '..', 'dist');
@@ -27,6 +28,15 @@ const server = http.createServer((req, res) => {
       res.end(data);
     });
   }
+  if (url === '/tower') { res.writeHead(301, { Location: '/tower/' }); return res.end(); }
+  if (url === '/tower/' || url === '/tower/sim.js') {
+    const name = url === '/tower/' ? 'index.html' : 'sim.js';
+    return fs.readFile(path.join(__dirname, '..', 'tower', name), (err, data) => {
+      if (err) { res.writeHead(500); return res.end('找不到守塔頁面'); }
+      res.writeHead(200, { 'Content-Type': (name === 'sim.js' ? 'text/javascript' : 'text/html') + '; charset=utf-8' });
+      res.end(data);
+    });
+  }
   const file = path.join(DIST, 'index.html');
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(500); return res.end('請先執行 npm run build'); }
@@ -37,9 +47,10 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ noServer: true });
 const gomokuWss = createGomokuServer();
+const towerWss = createTowerServer();
 server.on('upgrade', (req, socket, head) => {
   const url = req.url.split('?')[0];
-  const target = url === '/ws' ? wss : url === '/gomoku/ws' ? gomokuWss : null;
+  const target = url === '/ws' ? wss : url === '/gomoku/ws' ? gomokuWss : url === '/tower/ws' ? towerWss : null;
   if (!target) return socket.destroy();
   target.handleUpgrade(req, socket, head, ws => target.emit('connection', ws, req));
 });

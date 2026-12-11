@@ -5,6 +5,9 @@
 ## 五子棋
 同一個伺服器也提供連線五子棋，網址是 `/gomoku/`（例如 `https://anime-brawl.onrender.com/gomoku/`）。兩人輸入同一組房間密碼對戰，也可以同一台輪流下或和電腦下。程式在 `gomoku/index.html` 和 `server/gomoku.js`，不需要 build。
 
+## 森林守衛（雙人守塔）
+網址是 `/tower/`（例如 `https://anime-brawl.onrender.com/tower/`）。兩人輸入同一組房間密碼，一起在同一張地圖蓋塔、守住 20 波怪物；也可以單人玩。4 種塔（弓箭、大砲、冰霜、雷電）各可升到 3 級，有簡單／普通／困難三種難度。程式在 `tower/sim.js`（遊戲邏輯，單人和伺服器共用）、`tower/index.html`、`server/tower.js`，不需要 build。
+
 ## 本機執行
 ```
 npm install
