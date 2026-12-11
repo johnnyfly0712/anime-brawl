@@ -2,6 +2,9 @@
 
 3D 動漫風多人亂鬥網頁遊戲：一條命、掉下舞台就淘汰，場上會掉落 11 種道具，輸入同一組房間密碼就能和朋友連線（最多 8 人，可補電腦對手）。
 
+## 五子棋
+同一個伺服器也提供連線五子棋，網址是 `/gomoku/`（例如 `https://anime-brawl.onrender.com/gomoku/`）。兩人輸入同一組房間密碼對戰，也可以同一台輪流下或和電腦下。程式在 `gomoku/index.html` 和 `server/gomoku.js`，不需要 build。
+
 ## 本機執行
 ```
 npm install
@@ -23,3 +26,4 @@ npm start        # 開 http://localhost:3000
 - `src/ai.js`：電腦對手。
 - `src/main.js`：選單、大廳、單機迴圈、連線用戶端。
 - `server/server.js`：Node.js + WebSocket 伺服器，房間與伺服器權威模擬。
+- `server/gomoku.js`、`gomoku/index.html`：五子棋房間與網頁。

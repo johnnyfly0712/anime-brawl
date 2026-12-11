@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createWorld, addPlayer, step, snapshot } from '../src/sim.js';
 import { createBot, botInput } from '../src/ai.js';
+import { createGomokuServer } from './gomoku.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, '..', 'dist');
@@ -17,6 +18,15 @@ const TICK = 1 / 60;
 
 const server = http.createServer((req, res) => {
   if (req.url === '/health') { res.writeHead(200); return res.end('ok'); }
+  const url = req.url.split('?')[0];
+  if (url === '/gomoku') { res.writeHead(301, { Location: '/gomoku/' }); return res.end(); }
+  if (url === '/gomoku/') {
+    return fs.readFile(path.join(__dirname, '..', 'gomoku', 'index.html'), (err, data) => {
+      if (err) { res.writeHead(500); return res.end('找不到五子棋頁面'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(data);
+    });
+  }
   const file = path.join(DIST, 'index.html');
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(500); return res.end('請先執行 npm run build'); }
@@ -25,7 +35,14 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ noServer: true });
+const gomokuWss = createGomokuServer();
+server.on('upgrade', (req, socket, head) => {
+  const url = req.url.split('?')[0];
+  const target = url === '/ws' ? wss : url === '/gomoku/ws' ? gomokuWss : null;
+  if (!target) return socket.destroy();
+  target.handleUpgrade(req, socket, head, ws => target.emit('connection', ws, req));
+});
 const rooms = new Map();
 
 // 房間密碼：去掉空白、不分大小寫
