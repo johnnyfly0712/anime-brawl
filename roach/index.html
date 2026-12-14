@@ -116,13 +116,13 @@ const TAU = Math.PI * 2;
 // ---------- 蟑螂種類 ----------
 const TYPES = {
   small:  { name: '小強',   len: 26, speed: 135, hp: 1, score: 30,  desc: '小隻很快', german: true,
-            wing: ['#5a3818', '#a8763f', '#d9a96c'], pron: ['#d9ae74', '#2e1a0a'], leg: '#7a4c24' },
+            wing: ['#5a3412', '#a26a30', '#d6a464'], pron: ['#d9ae6c', '#2e1a0a'], leg: ['#6a3e18', '#c08a4e'], head: '#9a6a34' },
   medium: { name: '普通',   len: 38, speed: 82,  hp: 1, score: 10,  desc: '一掌就爆',
-            wing: ['#4a1d0a', '#8e401a', '#c47a40'], pron: ['#d8a35c', '#7a3814'], leg: '#5e2e14' },
+            wing: ['#3a1406', '#7c3210', '#c27a3c'], pron: ['#e2b46a', '#4a1e08'], leg: ['#5a2a0e', '#b8763c'], head: '#a0582a' },
   big:    { name: '大隻',   len: 58, speed: 52,  hp: 3, score: 50,  desc: '要打3下',
-            wing: ['#341405', '#6f3011', '#a95e2c'], pron: ['#c18744', '#5a2508'], leg: '#4a220c' },
+            wing: ['#2e0f04', '#6a2a0c', '#b06630'], pron: ['#d8a65c', '#3e1806'], leg: ['#4e240c', '#a86a34'], head: '#8e4c22' },
   king:   { name: '蟑螂王', len: 90, speed: 36,  hp: 8, score: 250, desc: '要打8下',
-            wing: ['#0e0503', '#2e120a', '#6a3420'], pron: ['#4a2414', '#1a0905'], leg: '#2a100a' },
+            wing: ['#0c0402', '#2a0e06', '#5a2612'], pron: ['#3a1a0c', '#0c0402'], leg: ['#1a0804', '#4a2412'], head: '#2a120a' },
 };
 
 // ---------- 遊戲狀態 ----------
@@ -535,7 +535,7 @@ function updateRoach(r, dt) {
 // ---- 寫實蟑螂繪圖 ----
 // 腳：基節位置在胸部下方；三節（腿節、脛節、跗節），角度以「朝前方 0、往身側為正」計
 const LEG = {
-  base: [[0.24, 0.07], [0.1, 0.1], [-0.04, 0.1]],
+  base: [[0.27, 0.07], [0.12, 0.1], [-0.02, 0.1]],
   ang: [[0.75, 0.35, 0.15], [1.75, 2.25, 2.55], [2.35, 2.75, 2.95]],
   len: [[0.2, 0.2, 0.15], [0.24, 0.27, 0.18], [0.3, 0.38, 0.24]],
 };
@@ -543,21 +543,26 @@ function drawLegShape(g, L, k, side, swing, lw, col = '#5a2a12') {
   const A = LEG.ang[k], N = LEG.len[k];
   const sw = k === 1 ? -swing : swing;
   let x = 0, y = 0;
-  const widths = [0.045, 0.03, 0.018];
-  g.strokeStyle = col; g.lineCap = 'round';
+  const widths = [0.07, 0.036, 0.018];
+  const light = Array.isArray(col) ? col[1] : col, dark = Array.isArray(col) ? col[0] : col;
+  g.lineCap = 'round';
   for (let j = 0; j < 3; j++) {
     const a = A[j] + sw * (1 - j * 0.25) + (j === 1 ? Math.abs(swing) * 0.4 : 0);
     const nx = x + Math.cos(a) * N[j] * L, ny = y + side * Math.sin(a) * N[j] * L;
-    g.lineWidth = Math.max(0.8, L * widths[j]);
-    g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
-    if (j === 1) { // 脛節上的刺
-      g.lineWidth = Math.max(0.5, L * 0.008);
-      for (let s = 1; s <= 4; s++) {
-        const px = x + (nx - x) * s / 5, py = y + (ny - y) * s / 5;
-        const sa = a + (s % 2 ? 0.7 : -0.7);
-        g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(sa) * L * 0.035, py + side * Math.sin(sa) * L * 0.035); g.stroke();
+    if (j > 0) { // 脛節、跗節上的刺
+      g.strokeStyle = dark; g.lineWidth = Math.max(0.5, L * 0.008);
+      const n = j === 1 ? 7 : 3, sl = j === 1 ? 0.055 : 0.03;
+      for (let s = 1; s <= n; s++) {
+        const px = x + (nx - x) * s / (n + 1), py = y + (ny - y) * s / (n + 1);
+        const sa = a + (s % 2 ? 0.55 : -0.55);
+        g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(sa) * L * sl, py + side * Math.sin(sa) * L * sl); g.stroke();
       }
     }
+    const w = Math.max(0.8, L * widths[j]);
+    g.strokeStyle = dark; g.lineWidth = w + Math.max(0.6, L * 0.012);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+    g.strokeStyle = light; g.lineWidth = w * 0.6;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
     x = nx; y = ny;
   }
   // 關節亮點
@@ -580,37 +585,43 @@ function wingPath(g, L, side) {
   // side=-1 左翅（蓋在上面，略過中線），side=1 右翅
   const o = side < 0 ? 0.025 : -0.01;
   g.beginPath();
-  g.moveTo(L * 0.2, side * -o * L);
-  g.bezierCurveTo(L * 0.18, side * 0.2 * L, L * -0.05, side * 0.25 * L, L * -0.3, side * 0.21 * L);
-  g.bezierCurveTo(L * -0.48, side * 0.17 * L, L * -0.6, side * 0.07 * L, L * -0.58, side * -o * L);
+  g.moveTo(L * 0.28, side * -o * L);
+  g.bezierCurveTo(L * 0.26, side * 0.19 * L, L * -0.05, side * 0.215 * L, L * -0.3, side * 0.19 * L);
+  g.bezierCurveTo(L * -0.5, side * 0.16 * L, L * -0.62, side * 0.07 * L, L * -0.6, side * -o * L);
   g.closePath();
 }
-function pronotumPath(g, L, s = 1) {
+function pronotumPath(g, L) {
+  // 前胸背板：比長還寬的橢圓盾，後緣略平、蓋住翅膀前端
   g.beginPath();
-  g.moveTo(L * 0.5 * s, 0);
-  g.bezierCurveTo(L * 0.5 * s, -0.16 * L * s, L * 0.3 * s, -0.24 * L * s, L * 0.17 * s, -0.22 * L * s);
-  g.quadraticCurveTo(L * 0.13 * s, 0, L * 0.17 * s, 0.22 * L * s);
-  g.bezierCurveTo(L * 0.3 * s, 0.24 * L * s, L * 0.5 * s, 0.16 * L * s, L * 0.5 * s, 0);
+  g.moveTo(L * 0.5, 0);
+  g.bezierCurveTo(L * 0.5, -0.13 * L, L * 0.42, -0.205 * L, L * 0.32, -0.205 * L);
+  g.bezierCurveTo(L * 0.25, -0.205 * L, L * 0.22, -0.11 * L, L * 0.23, 0);
+  g.bezierCurveTo(L * 0.22, 0.11 * L, L * 0.25, 0.205 * L, L * 0.32, 0.205 * L);
+  g.bezierCurveTo(L * 0.42, 0.205 * L, L * 0.5, 0.13 * L, L * 0.5, 0);
   g.closePath();
 }
 function drawWing(g, L, side, T) {
   const grd = g.createLinearGradient(0, 0, 0, side * 0.25 * L);
-  grd.addColorStop(0, T.wing[1]); grd.addColorStop(0.55, T.wing[2]); grd.addColorStop(1, T.wing[0]);
+  grd.addColorStop(0, T.wing[0]); grd.addColorStop(0.07, T.wing[1]); grd.addColorStop(0.65, T.wing[1]); grd.addColorStop(1, T.wing[2]);
   g.fillStyle = grd; wingPath(g, L, side); g.fill();
   g.save(); wingPath(g, L, side); g.clip();
   // 翅脈
-  g.strokeStyle = 'rgba(30,10,0,.35)'; g.lineWidth = Math.max(0.5, L * 0.007);
-  for (let v = 1; v <= 5; v++) {
-    const yy = side * v * 0.038 * L;
+  // 尾端顏色較深
+  const tg = g.createLinearGradient(-0.6 * L, 0, 0.2 * L, 0);
+  tg.addColorStop(0, 'rgba(40,10,0,.35)'); tg.addColorStop(0.5, 'rgba(40,10,0,0)');
+  g.fillStyle = tg; g.fillRect(-L, -L, 2 * L, 2 * L);
+  g.strokeStyle = 'rgba(40,12,0,.22)'; g.lineWidth = Math.max(0.4, L * 0.005);
+  for (let v = 1; v <= 11; v++) {
+    const yy = side * v * 0.019 * L;
     g.beginPath(); g.moveTo(L * 0.15, yy * 0.6); g.quadraticCurveTo(L * -0.15, yy * 1.15, L * -0.55, yy * 0.7); g.stroke();
   }
   // 光澤
-  g.fillStyle = 'rgba(255,240,220,.28)';
-  g.beginPath(); g.ellipse(L * -0.08, side * 0.1 * L, L * 0.3, L * 0.03, side * 0.05, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.35)';
+  g.fillStyle = 'rgba(255,230,200,.14)';
+  g.beginPath(); g.ellipse(L * -0.08, side * 0.12 * L, L * 0.32, L * 0.05, side * 0.05, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.3)';
   g.beginPath(); g.ellipse(L * 0.02, side * 0.08 * L, L * 0.1, L * 0.012, side * 0.05, 0, TAU); g.fill();
   g.restore();
-  g.strokeStyle = 'rgba(20,6,0,.75)'; g.lineWidth = Math.max(0.6, L * 0.01);
+  g.strokeStyle = 'rgba(60,20,0,.55)'; g.lineWidth = Math.max(0.5, L * 0.007);
   wingPath(g, L, side); g.stroke();
 }
 function drawPronotum(g, L, T) {
@@ -619,16 +630,19 @@ function drawPronotum(g, L, T) {
   g.fillStyle = T.pron[1];
   if (T.german) { // 德國蟑螂：兩條黑色縱紋
     for (const s of [-1, 1]) { g.beginPath(); g.ellipse(L * 0.33, s * 0.075 * L, L * 0.15, L * 0.035, 0, 0, TAU); g.fill(); }
-  } else { // 美洲蟑螂：淡色邊、深色中央斑
-    const rg = g.createRadialGradient(L * 0.3, 0, 0, L * 0.3, 0, L * 0.13);
-    rg.addColorStop(0, T.pron[1]); rg.addColorStop(0.7, T.pron[1]); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.globalAlpha = 0.85; g.fillStyle = rg;
-    g.beginPath(); g.ellipse(L * 0.3, 0, L * 0.11, L * 0.11, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+  } else { // 美洲蟑螂：淡黃色邊、中間深色蝴蝶狀斑紋
+    g.save(); g.translate(L * 0.345, 0); g.scale(0.85, 1.25);
+    const rg = g.createRadialGradient(-L * 0.02, 0, 0, 0, 0, L * 0.13);
+    rg.addColorStop(0, T.pron[1]); rg.addColorStop(0.55, T.pron[1]); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.globalAlpha = 0.9;
+    g.beginPath(); g.arc(0, 0, L * 0.13, 0, TAU); g.fill(); g.restore(); g.globalAlpha = 1;
+    // 斑紋邊緣不規則的淡色小點
+
   }
   g.fillStyle = 'rgba(255,245,230,.3)';
   g.beginPath(); g.ellipse(L * 0.36, -0.1 * L, L * 0.08, L * 0.025, 0.4, 0, TAU); g.fill();
   g.restore();
-  g.strokeStyle = 'rgba(20,6,0,.7)'; g.lineWidth = Math.max(0.6, L * 0.01); pronotumPath(g, L); g.stroke();
+  g.strokeStyle = 'rgba(70,30,5,.6)'; g.lineWidth = Math.max(0.5, L * 0.007); pronotumPath(g, L); g.stroke();
 }
 
 function drawRoach(g, r) {
@@ -651,17 +665,19 @@ function drawRoach(g, r) {
     g.save(); g.translate(bx, by); drawLegShape(g, L, k, side, swing, 0, T.leg); g.restore();
   }
   // 尾毛
-  g.strokeStyle = T.leg; g.lineWidth = Math.max(0.8, L * 0.02);
+  g.strokeStyle = T.leg[0]; g.lineWidth = Math.max(0.8, L * 0.02);
   for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-L * 0.5, s * 0.03 * L); g.lineTo(-L * 0.63, s * 0.08 * L); g.stroke(); }
   // 觸鬚
-  g.strokeStyle = T.leg;
-  for (let i = 0; i < 2; i++) if (r.ant[i]) drawAntenna(g, L, i ? 1 : -1, r.twitch + r.phase * 0.05 + i, r.moving);
+  g.strokeStyle = T.leg[0];
+  for (let i = 0; i < 2; i++) if (r.ant[i]) drawAntenna(g, L, i ? 1 : -1, r.twitch + r.phase * 0.05 + i, r.moving, 1.25, [0.56, 0.03]);
   // 頭（從前胸背板下方露一點）
-  g.fillStyle = T.wing[0];
-  g.beginPath(); g.ellipse(L * 0.5, 0, L * 0.06, L * 0.075, 0, 0, TAU); g.fill();
+  g.fillStyle = T.head;
+  g.beginPath(); g.ellipse(L * 0.51, 0, L * 0.06, L * 0.075, 0, 0, TAU); g.fill();
+  g.fillStyle = '#1a0a04';
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(L * 0.535, s * 0.05 * L, L * 0.022, L * 0.018, 0, 0, TAU); g.fill(); }
   // 腹部（翅膀下）
   g.fillStyle = T.wing[0];
-  g.beginPath(); g.ellipse(-L * 0.1, 0, L * 0.42, L * 0.2, 0, 0, TAU); g.fill();
+  g.beginPath(); g.ellipse(-L * 0.1, 0, L * 0.42, L * 0.18, 0, 0, TAU); g.fill();
   drawWing(g, L, 1, T); drawWing(g, L, -1, T);
   drawPronotum(g, L, T);
   if (r.flash > 0) {
@@ -692,10 +708,10 @@ function drawLimb(g, l) {
     drawLegShape(g, L, l.k, l.flip, tw, 0, T.leg);
     g.fillStyle = '#e9e3a1'; g.beginPath(); g.arc(0, 0, L * 0.03, 0, TAU); g.fill();
   } else if (l.kind === 'ant') {
-    g.strokeStyle = T.leg;
+    g.strokeStyle = T.leg[0];
     drawAntenna(g, L, l.flip, 0, false, 1.1, [0, 0]);
   } else if (l.kind === 'head') {
-    g.fillStyle = T.wing[0];
+    g.fillStyle = T.head;
     g.beginPath(); g.ellipse(0, 0, L * 0.07, L * 0.085, 0, 0, TAU); g.fill();
     g.fillStyle = '#111';
     for (const s of [-1, 1]) { g.beginPath(); g.ellipse(L * 0.01, s * L * 0.05, L * 0.022, L * 0.032, 0, 0, TAU); g.fill(); }
