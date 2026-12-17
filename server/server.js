@@ -42,6 +42,15 @@ const server = http.createServer((req, res) => {
       res.end(data);
     });
   }
+  if (url === '/cooking') { res.writeHead(301, { Location: '/cooking/' }); return res.end(); }
+  if (url === '/cooking/' || url === '/cooking/three.min.js') {
+    const isJs = url.endsWith('.js');
+    return fs.readFile(path.join(__dirname, '..', 'cooking', isJs ? 'three.min.js' : 'index.html'), (err, data) => {
+      if (err) { res.writeHead(500); return res.end('找不到麵館頁面'); }
+      res.writeHead(200, { 'Content-Type': (isJs ? 'text/javascript' : 'text/html') + '; charset=utf-8', 'Cache-Control': isJs ? 'public, max-age=86400' : 'no-cache' });
+      res.end(data);
+    });
+  }
   if (url === '/tower') { res.writeHead(301, { Location: '/tower/' }); return res.end(); }
   if (url === '/tower/' || url === '/tower/sim.js') {
     const name = url === '/tower/' ? 'index.html' : 'sim.js';

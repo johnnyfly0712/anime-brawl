@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>巷口麵館打工記 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d9412b;--cream:#fff4dc;--ink:#2a1a12;--sun:#ffc93c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2a1a12;overflow:hidden}
+body{font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#2a1a12cc;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));z-index:20}
+.ov.on{display:flex}
+.card{background:var(--cream);border:4px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);padding:22px 20px;width:min(390px,100%);max-height:100%;overflow:auto;text-align:center;touch-action:pan-y}
+h1{font:400 34px/1.1 "Dela Gothic One","Noto Sans TC",sans-serif;margin:4px 0 6px;color:var(--red)}
+h2{font:400 24px/1.2 "Dela Gothic One","Noto Sans TC",sans-serif;margin:0 0 8px}
+.sub{margin:0 0 14px;font-weight:700}
+.noren{display:flex;justify-content:center;gap:4px;margin:-6px 0 10px}
+.noren span{background:var(--red);color:#fff;font:400 18px "Dela Gothic One",sans-serif;padding:8px 6px 14px;border-radius:0 0 8px 8px}
+button{font:900 18px "Noto Sans TC",sans-serif;min-height:50px;padding:0 20px;border-radius:14px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--ink);margin:5px;touch-action:manipulation;cursor:pointer}
+button.alt{background:#fff}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.how{text-align:left;font-size:14px;margin:0 0 10px;padding-left:20px}
+.how li{margin:3px 0}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;font-size:13px;margin:8px 0}
+.ends div{border:2px solid var(--ink);border-radius:10px;padding:6px 8px;background:#fff}
+.ends div.lock{opacity:.45;background:#eee}
+.stat{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;font-weight:700;margin:10px 0;font-size:15px}
+.ending{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px;margin:10px 0}
+.ending b{display:block;font:400 20px "Dela Gothic One","Noto Sans TC",sans-serif;color:var(--red)}
+.news{font-family:serif;background:#f3efe4;border:2px solid #444;padding:8px;margin-top:6px;font-weight:900}
+.small{font-size:12px;opacity:.7;margin-top:8px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+#hud.on{display:block}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;display:flex;gap:12px;align-items:center;background:linear-gradient(#2a1a12ee,#2a1a1200);color:#ffe7b0;font-weight:900;font-size:16px}
+#top .m{color:#8fe07a}#top .r{color:var(--sun)}
+#pauseBtn{pointer-events:auto;margin:0 0 0 auto;min-height:38px;width:44px;padding:0;font-size:14px;background:#5a3a22;color:#fff;border-color:#000;box-shadow:none}
+#prog{position:absolute;left:0;top:0;height:3px;background:var(--sun)}
+#ticket{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 50px);width:min(250px,64vw);background:#fffdf3;border:3px solid var(--ink);border-left:10px solid var(--red);border-radius:8px;padding:6px 8px;font-size:12.5px;line-height:1.45;font-weight:700;box-shadow:0 3px 0 #0005}
+#ticket b{font-size:15px;display:block}
+#ticket .bw{color:#7a4a2a;border-top:1px dashed #b9a;margin-top:4px;padding-top:3px}
+#ticket .rude{color:var(--red);float:right;font-size:12px}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 150px);background:#2a1a12dd;color:#ffe7b0;font-weight:900;font-size:14px;padding:6px 14px;border-radius:12px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#hint.t{background:var(--red);color:#fff}
+#cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1.5px #0007}
+#cross.on{border-color:var(--sun);transform:scale(1.4)}
+#aimLbl{position:absolute;left:50%;top:50%;transform:translate(-50%,16px);color:#fff;font-weight:900;font-size:13px;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap}
+#joy{position:absolute;left:calc(env(safe-area-inset-left) + 18px);bottom:calc(env(safe-area-inset-bottom) + 22px);width:124px;height:124px;border-radius:50%;background:#ffffff26;border:3px solid #ffffff66;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:#fff4dccc;border:3px solid var(--ink)}
+#acts{position:absolute;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
+#throwBtn{width:92px;height:92px;border-radius:50%;font-size:24px;padding:0;background:var(--red);color:#fff;margin:0}
+#dropBtn{min-height:44px;font-size:15px;margin:0;background:#fff}
+#handLbl{color:#fff;font-weight:900;font-size:13px;text-shadow:0 1px 2px #000;text-align:right}
+#gauge{position:absolute;right:calc(env(safe-area-inset-right) + 118px);bottom:calc(env(safe-area-inset-bottom) + 24px);width:16px;height:96px;border:3px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden;display:none}
+#gauge i{position:absolute;left:0;right:0;bottom:0;background:#9a4416}
+#gauge s{position:absolute;left:-2px;right:-2px;bottom:60%;border-top:3px dashed var(--red)}
+#labels{position:absolute;inset:0;overflow:hidden}
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font-weight:900;will-change:transform}
+.bub{background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:2px 10px;font-size:13px}
+.bub.rude{background:#ffd6cc}
+.tag{background:#fff4dcee;border:2px solid var(--ink);border-radius:8px;padding:0 6px;font-size:11.5px}
+.tag.ok{background:#c9f2b8}.tag.bad{background:#ffc2b5}.tag.cook{background:#fff6c8}
+.bar{width:70px;height:9px;border:2px solid var(--ink);border-radius:5px;background:#2a1a12;overflow:hidden}
+.bar i{display:block;height:100%}
+.ord{color:#fff;font-size:12px;text-shadow:0 1px 2px #000,0 0 3px #000;text-align:center}
+.fx{position:absolute;left:0;top:0;font-weight:900;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 2px 0 #2a1a12,0 0 4px #2a1a12}
+#warn{position:fixed;inset:0;display:none;z-index:30;background:#2a1a12;color:#fff;align-items:center;justify-content:center;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="prog"></div>
+  <div id="top"><span id="clock">11:00</span><span class="m" id="money">$ 0</span><span class="r" id="rate">★ —</span><button id="pauseBtn">❚❚</button></div>
+  <div id="labels"></div>
+  <div id="ticket"></div>
+  <div id="cross"></div><div id="aimLbl"></div>
+  <div id="hint"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="gauge"><i></i><s></s></div>
+  <div id="acts"><div id="handLbl"></div><button id="dropBtn">放下</button><button id="throwBtn">丟！</button></div>
+</div>
+
+<div class="ov on" id="title"><div class="card">
+  <div class="noren"><span>巷</span><span>口</span><span>麵</span><span>館</span></div>
+  <h1>麵館打工記</h1>
+  <p class="sub">第一人稱 3D 牛肉麵店。兩個人顧店，只有一個在做事。</p>
+  <button id="bStart">開始上班</button><br>
+  <button class="alt" id="bHow">怎麼玩</button><button class="alt" id="bEnds">結局 0/7</button>
+  <p class="small">虛構的店，與任何真實店家無關。</p>
+</div></div>
+
+<div class="ov" id="howOv"><div class="card">
+  <h2>怎麼玩</h2>
+  <ol class="how">
+    <li><b>左下搖桿</b>走路，<b>拖曳畫面</b>轉頭看。點遠處的東西會自己走過去。</li>
+    <li>轉向櫃台，<b>點客人</b>幫他點餐，左上會出現點菜單。</li>
+    <li>右邊櫃台<b>點碗架</b>拿碗，左邊爐台<b>點細麵或寬麵</b>下鍋。鍋子標籤變<b style="color:#2a8a3a">綠色</b>時，拿著碗點鍋子把麵撈起來，太久會煮爛。</li>
+    <li>拿著碗<b>按住湯鍋</b>倒湯，倒到右下量表的虛線以上，別滿出來。乾麵不要湯。</li>
+    <li>後面櫃台點<b>牛肉、牛筋、滷蛋、青菜</b>加料（再點一次拿掉），<b>辣油</b>點幾下決定辣度，<b>蔥花</b>點一下加蔥。</li>
+    <li>做好了走回櫃台<b>點客人上菜</b>。碗可以按「放下」放在工作台，空手時廚房東西點一下就會拿在手上。</li>
+    <li><b>按「丟！」</b>把手上的東西往準心丟：碗、麵、牛肉、滷蛋、辣油、整鍋麵、一杓湯、垃圾都行。戴墨鏡的奧客儘管丟，普通客人被丟會給一星。</li>
+    <li>同事<b>阿廢</b>坐在角落滑手機。點他可能會來幫忙點餐和下麵，拿東西丟他一定會起來做事。</li>
+  </ol>
+  <p class="small">電腦：WASD 走路、滑鼠拖曳轉頭、點擊互動、空白鍵丟、X 放下。</p>
+  <button id="bHowBack">知道了</button>
+</div></div>
+
+<div class="ov" id="endsOv"><div class="card">
+  <h2>結局收集</h2>
+  <div class="ends" id="endsList"></div>
+  <button id="bEndsBack">返回</button>
+</div></div>
+
+<div class="ov" id="pauseOv"><div class="card">
+  <h2>休息一下</h2>
+  <button id="bResume">繼續</button><br>
+  <button class="alt" id="bHow2">怎麼玩</button><button class="alt" id="bQuit">回標題</button>
+</div></div>
+
+<div class="ov" id="endOv"><div class="card">
+  <h2>打烊了</h2>
+  <div class="stat" id="stats"></div>
+  <div class="ending" id="endingBox"></div>
+  <button id="bAgain">再上一班</button><button class="alt" id="bTitle">回標題</button>
+</div></div>
+<div id="warn"><div>這台裝置的瀏覽器不支援 3D（WebGL），沒辦法開始遊戲。</div></div>
+
+<script type="module">
+import * as THREE from './three.min.js';
+
+// ===== 防止 iPhone 雙擊／捏合縮放 =====
+for (const t of ['gesturestart','gesturechange','gestureend','dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive:false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTouchEnd < 350 && !e.target.closest('.card')) e.preventDefault(); lastTouchEnd = n; }, { passive:false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.card')) e.preventDefault(); }, { passive:false });
+
+const $ = id => document.getElementById(id);
+const rnd = (a,b) => a + Math.random()*(b-a), pick = a => a[Math.floor(Math.random()*a.length)];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+// ===== 聲音 =====
+let AC = null;
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (AC && AC.state==='suspended') AC.resume(); }
+function tone(f, d=0.12, type='sine', v=0.15, slide=0){
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide), t+d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t+d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d);
+}
+function noise(d=0.25, v=0.25, hp=600){
+  if (!AC) return; const t = AC.currentTime, n = Math.floor(AC.sampleRate*d), buf = AC.createBuffer(1, n, AC.sampleRate), a = buf.getChannelData(0);
+  for (let i=0;i<n;i++) a[i] = (Math.random()*2-1)*(1-i/n);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = buf; f.type='highpass'; f.frequency.value = hp; g.gain.value = v; s.connect(f).connect(g).connect(AC.destination); s.start(t);
+}
+const SFX = {
+  ding(){ tone(1320,.5,'sine',.18); setTimeout(()=>tone(1760,.6,'sine',.12),90); },
+  tap(){ tone(520,.06,'square',.05); },
+  coin(){ tone(988,.08,'square',.08); setTimeout(()=>tone(1319,.18,'square',.08),70); },
+  splat(){ noise(.35,.35,300); tone(180,.25,'sawtooth',.12,-120); },
+  clang(){ tone(900,.4,'triangle',.18,-300); tone(1340,.3,'square',.06); noise(.12,.2,2000); },
+  whoosh(){ noise(.2,.12,1500); },
+  bad(){ tone(220,.25,'sawtooth',.1,-80); },
+  pour(){ noise(.08,.05,900); },
+  boil(){ noise(.3,.12,400); },
+  cheer(){ for (let i=0;i<5;i++) setTimeout(()=>noise(.08,.15,1500+Math.random()*2000), i*60); }
+};
+
+// ===== 資料 =====
+const DISHES = [
+  { name:'紅燒牛肉麵', short:'紅燒牛肉', soup:'red',   tops:['beef'],          price:160 },
+  { name:'清燉牛肉麵', short:'清燉牛肉', soup:'clear', tops:['beef'],          price:160 },
+  { name:'紅燒牛筋麵', short:'紅燒牛筋', soup:'red',   tops:['tendon'],        price:170 },
+  { name:'清燉半筋半肉麵', short:'半筋半肉', soup:'clear', tops:['beef','tendon'], price:190, lvl:1 },
+  { name:'陽春麵',     short:'陽春麵',   soup:'clear', tops:['veg'],           price:60 },
+  { name:'乾拌麵',     short:'乾拌麵',   soup:null,    tops:['veg'],           price:70, lvl:1 },
+  { name:'紅燒綜合麵', short:'綜合麵',   soup:'red',   tops:['beef','tendon','veg'], price:210, lvl:2 },
+];
+const TOP_NAME = { beef:'牛肉', tendon:'牛筋', egg:'滷蛋', veg:'青菜' };
+const SPICE = ['不辣','小辣','大辣'];
+const ITEM_NAME = { bowl:'碗', thin:'一把細麵', wide:'一把寬麵', beef:'牛肉', tendon:'牛筋', egg:'滷蛋', veg:'青菜', chili:'辣油', scallion:'蔥花', pot:'整鍋麵', ladle:'一杓湯', trash:'香蕉皮' };
+const ENDINGS = [
+  { id:'news',   name:'上新聞了',   desc:'把好幾個普通客人砸成落湯雞，影片在網路上瘋傳。' },
+  { id:'fired',  name:'被炒魷魚',   desc:'評價太低，老闆叫你明天不用來了。' },
+  { id:'legend', name:'麵神降臨',   desc:'評價 4.5 星以上又出了一大堆碗，美食部落客排隊來拍。' },
+  { id:'hero',   name:'奧客剋星',   desc:'只砸奧客、不傷無辜，整條巷子的店家都來跟你握手。' },
+  { id:'lazy',   name:'阿廢的逆襲', desc:'你一直叫阿廢做事，監視器剛好拍到他在認真工作，老闆把他升成店長了。' },
+  { id:'rich',   name:'日進斗金',   desc:'一個中午賺超過 2,500 元，老闆偷偷幫你加薪。' },
+  { id:'normal', name:'平凡的一天', desc:'沒什麼特別的，就是很累的一個中午。' },
+];
+const NEWS = ['巷口麵館店員朝客人丟麵 影片三小時破百萬觀看','「我只是點了一碗陽春麵」 男子頭頂麵碗走出店外','網友票選年度最狂店員 麵館員工飛碗神準'];
+function getEnds(){ try { return JSON.parse(localStorage.getItem('cook_endings')||'[]'); } catch(e){ return []; } }
+function addEnd(id){ const e = getEnds(); if (!e.includes(id)) { e.push(id); try { localStorage.setItem('cook_endings', JSON.stringify(e)); } catch(_){} } }
+
+// ===== 3D 場景 =====
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias:true }); } catch(e) { $('warn').style.display = 'flex'; throw e; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const cv = renderer.domElement;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#f3d9a8'); scene.fog = new THREE.Fog('#f3d9a8', 6, 12);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 30); camera.rotation.order = 'YXZ'; scene.add(camera);
+scene.add(new THREE.HemisphereLight('#fff6e0', '#8a6a4a', 1.6));
+const sun = new THREE.DirectionalLight('#ffffff', 1.4); sun.position.set(1.5, 4, 2); scene.add(sun);
+const warm = new THREE.PointLight('#ffb060', 6, 6); warm.position.set(0, 2.4, -2.8); scene.add(warm);
+function resize(){
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w/h;
+  const hfov = 78 * Math.PI/180; // 固定水平視角，直式手機也看得到左右
+  camera.fov = clamp(2*Math.atan(Math.tan(hfov/2)/camera.aspect)*180/Math.PI, 55, 100);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const M = {};
+function mat(col, opts){ const k = col + (opts ? JSON.stringify(opts) : ''); return M[k] || (M[k] = new THREE.MeshLambertMaterial({ color:col, ...(opts||{}) })); }
+function box(w, h, d, col, x, y, z, parent = scene){ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(col)); m.position.set(x,y,z); parent.add(m); return m; }
+function cyl(rt, rb, h, col, x, y, z, parent = scene, seg = 20){ const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(col)); m.position.set(x,y,z); parent.add(m); return m; }
+function sph(r, col, x, y, z, parent = scene, sx=1, sy=1, sz=1){ const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), mat(col)); m.position.set(x,y,z); m.scale.set(sx,sy,sz); parent.add(m); return m; }
+function canvasTex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function texPlane(w, h, tex, x, y, z, ry = 0, parent = scene){ const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map:tex, transparent:true })); m.position.set(x,y,z); m.rotation.y = ry; parent.add(m); return m; }
+
+const TOP = 0.92, FRONT_TOP = 1.0, CUST_Z = -2.15, SEATS = [-1.1, 0, 1.1], HEAD_Y = 1.55;
+const tileTex = canvasTex(256, 256, (g) => { g.fillStyle = '#e9e2d2'; g.fillRect(0,0,256,256); g.fillStyle = '#d6cdb8'; g.fillRect(0,0,128,128); g.fillRect(128,128,128,128); g.strokeStyle = '#bfb49c'; g.lineWidth = 3; g.strokeRect(0,0,256,256); });
+tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(4, 4);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshLambertMaterial({ map:tileTex })); floor.rotation.x = -Math.PI/2; floor.position.set(0, 0, 0.1); scene.add(floor);
+const woodTex = canvasTex(256, 256, (g) => { g.fillStyle = '#b07a46'; g.fillRect(0,0,256,256); g.strokeStyle = '#9a663a'; g.lineWidth = 4; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, i*30 + 8); g.bezierCurveTo(80, i*30, 170, i*30 + 18, 256, i*30 + 6); g.stroke(); } });
+woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping; woodTex.repeat.set(3, 1);
+const dfloor = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshLambertMaterial({ map:woodTex })); dfloor.rotation.x = -Math.PI/2; dfloor.position.set(0, 0.001, -3.2); scene.add(dfloor);
+box(0.1, 2.8, 4, '#f4e6c8', -2.05, 1.4, 0.1); box(0.1, 2.8, 4, '#f4e6c8', 2.05, 1.4, 0.1); box(4.2, 2.8, 0.1, '#f4e6c8', 0, 1.4, 2.1);
+box(4.2, 0.12, 4.2, '#efe2c4', 0, 2.86, 0.1);
+for (const x of [-2.0, 2.0]) box(0.02, 0.6, 3.5, '#ffffff', x*0.995, 1.25, 0.25);
+box(2.9, 0.6, 0.02, '#ffffff', 0, 1.25, 2.04);
+box(4.1, FRONT_TOP, 0.5, '#8a5a32', 0, FRONT_TOP/2, -1.5); box(4.2, 0.06, 0.6, '#c98a4f', 0, FRONT_TOP + 0.03, -1.5);
+box(4.2, 0.45, 0.1, '#f4e6c8', 0, 2.63, -1.72);
+const norenTex = canvasTex(512, 128, (g) => { g.fillStyle = '#d9412b'; g.fillRect(0,0,512,128); g.fillStyle = '#fff'; g.font = '900 78px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['巷','口','麵','館'].forEach((c,i) => g.fillText(c, 64 + i*128, 62)); g.strokeStyle = '#a82a18'; g.lineWidth = 6; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i*128, 0); g.lineTo(i*128, 128); g.stroke(); } });
+const noren = texPlane(1.8, 0.36, norenTex, 0, 2.24, -1.66); noren.material.side = THREE.DoubleSide;
+box(6, 2.8, 0.1, '#e3b878', 0, 1.4, -4.4);
+const menuTex = canvasTex(512, 256, (g) => { g.fillStyle = '#5a3a22'; g.fillRect(0,0,512,256); g.strokeStyle = '#ffe7b0'; g.lineWidth = 6; g.strokeRect(10,10,492,236); g.fillStyle = '#ffe7b0'; g.font = '900 34px "Noto Sans TC",sans-serif'; g.textAlign = 'left';
+  [['紅燒牛肉麵','160'],['清燉牛肉麵','160'],['紅燒牛筋麵','170'],['半筋半肉麵','190'],['陽春麵','60'],['乾拌麵','70']].forEach(([n,p],i) => { const x = i < 3 ? 30 : 270, y = 60 + (i%3)*66; g.fillText(n, x, y); g.fillText(p, x + 180, y); }); });
+texPlane(2.2, 1.1, menuTex, 0, 2.0, -4.34);
+const lanternTex = canvasTex(128, 128, (g) => { g.fillStyle = '#d9412b'; g.fillRect(0,0,128,128); g.fillStyle = '#ffe08a'; g.font = '900 70px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('麵', 64, 66); });
+for (const x of [-2.2, 2.2]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14), new THREE.MeshLambertMaterial({ map:lanternTex, emissive:'#661a10' })); l.scale.y = 1.25; l.position.set(x, 2.1, -3.6); scene.add(l); cyl(0.12,0.12,0.06,'#2a1a12',x,2.47,-3.6); cyl(0.12,0.12,0.06,'#2a1a12',x,1.74,-3.6); }
+for (const x of [-1.8, 1.8]) { cyl(0.45,0.45,0.05,'#c98a4f',x,0.75,-3.6); cyl(0.05,0.05,0.75,'#5a3a22',x,0.37,-3.6); }
+box(0.9, 2.0, 0.05, '#7a4a2a', 2.3, 1.0, -4.34);
+box(0.55, TOP, 2.9, '#9a6a3a', -1.75, TOP/2, 0.3); box(0.6, 0.05, 2.95, '#d8d8d8', -1.75, TOP + 0.025, 0.3);
+box(0.55, TOP, 2.9, '#9a6a3a',  1.75, TOP/2, 0.3); box(0.6, 0.05, 2.95, '#d8d8d8',  1.75, TOP + 0.025, 0.3);
+box(2.95, TOP, 0.45, '#9a6a3a', 0, TOP/2, 1.82); box(2.95, 0.05, 0.5, '#d8d8d8', 0, TOP + 0.025, 1.82);
+box(0.5, 0.04, 1.2, '#333', -1.75, TOP + 0.07, -0.25);
+box(0.6, 0.35, 1.4, '#b9bec4', -1.72, 2.4, -0.25);
+
+// ===== 物品模型 =====
+const SOUPC = { red:'#8f3a12', clear:'#e0bf6c', mix:'#7d6a3a', water:'#bfe0ee' };
+const NOODLEC = { raw:'#fff0c0', ok:'#f2d77e', mushy:'#d1bd84' };
+const bowlGeo = new THREE.LatheGeometry([0,.002,.06,.09,.11,.122,.125].map((r,i) => new THREE.Vector2(r, [0,0,.004,.025,.06,.095,.105][i])), 28);
+const bowlMat = new THREE.MeshLambertMaterial({ color:'#fbfbf4', side:THREE.DoubleSide });
+function addNoodles(g, y, r, type, done){
+  const col = NOODLEC[done || 'ok'], tube = type === 'wide' ? .01 : .0045;
+  for (let i = 0; i < 7; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(r*(.35 + i*.09), tube, 5, 24, Math.PI*rnd(1.1, 1.8)), mat(col)); t.rotation.x = -Math.PI/2; t.rotation.z = rnd(0, 6); t.position.y = y + i*.002; t.scale.z = type === 'wide' ? .4 : 1; g.add(t); }
+}
+function topMesh(kind, s = 1){
+  const g = new THREE.Group();
+  if (kind === 'beef') { box(.06*s, .016*s, .04*s, '#6e3318', 0, 0, 0, g); }
+  else if (kind === 'tendon') { sph(.028*s, '#eadcb8', 0, 0, 0, g, 1.3, .45, 1); }
+  else if (kind === 'egg') { sph(.026*s, '#8f5a2c', 0, 0, 0, g, 1, .7, 1.25); sph(.013*s, '#f0a823', 0, .012*s, 0, g, 1, .4, 1); }
+  else if (kind === 'veg') { sph(.03*s, '#4aa13c', 0, 0, 0, g, 1.5, .35, .8); sph(.018*s, '#d9f0b8', .03*s, 0, 0, g, 1.4, .4, .9); }
+  return g;
+}
+function makeBowl(b){
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(bowlGeo, bowlMat));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.112, .004, 4, 28), mat('#2f6fb3')); ring.rotation.x = Math.PI/2; ring.position.y = .07; g.add(ring);
+  if (b) {
+    const lv = b.level, sy = .015 + .075*lv;
+    if (b.soup && lv > 0) { const d = new THREE.Mesh(new THREE.CircleGeometry(.07 + .05*lv, 24), mat(SOUPC[b.soup])); d.rotation.x = -Math.PI/2; d.position.y = sy; g.add(d); }
+    if (b.noodle) addNoodles(g, sy + .004, .09, b.noodle.type, b.noodle.done);
+    [...b.tops].forEach((t, i) => { const m = topMesh(t); const a = i*1.9 + .5; m.position.set(Math.cos(a)*.045, sy + .018, Math.sin(a)*.045); m.rotation.y = a; g.add(m); });
+    for (let i = 0; i < b.spice*8; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(.008, 8), mat('#d0261a')); d.rotation.x = -Math.PI/2; d.position.set(Math.sin(i*2.3)*.07, sy + .012, Math.cos(i*1.7)*.06); g.add(d); }
+    if (b.scallion) for (let i = 0; i < 14; i++) box(.009, .006, .009, '#3d9b32', Math.sin(i*3.1)*.07, sy + .02, Math.cos(i*2.2)*.06, g);
+    if (b.spill) { const d = new THREE.Mesh(new THREE.CircleGeometry(.04, 12), mat(SOUPC[b.soup] || '#999')); d.rotation.x = -Math.PI/2; d.position.set(.1, .002, .05); g.add(d); }
+  }
+  return g;
+}
+function makePot(cooking, type, done){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.16, .15, .2, 24, 1, true), new THREE.MeshLambertMaterial({ color:'#7c838c', side:THREE.DoubleSide })); body.position.y = .1; g.add(body);
+  cyl(.15,.15,.01,'#5b6168',0,.005,0,g);
+  const w = new THREE.Mesh(new THREE.CircleGeometry(.155, 24), mat(cooking ? SOUPC.water : '#5b6168')); w.rotation.x = -Math.PI/2; w.position.y = .16; g.add(w);
+  box(.06,.02,.03,'#333',.19,.17,0,g); box(.06,.02,.03,'#333',-.19,.17,0,g);
+  if (cooking) addNoodles(g, .165, .13, type, done);
+  return g;
+}
+function makeItem(kind, extra){
+  const g = new THREE.Group();
+  switch (kind) {
+    case 'bowl': g.add(makeBowl(extra && extra.bowl)); break;
+    case 'thin': case 'wide': { for (let i = 0; i < 14; i++) { const m = cyl(kind === 'wide' ? .007 : .003, kind === 'wide' ? .007 : .003, .2, '#f6e7b0', (i%5-2)*.009, 0, (Math.floor(i/5)-1)*.009, g, 5); if (kind === 'wide') m.scale.z = .4; m.rotation.z = Math.PI/2; } box(.02,.03,.04,'#d9412b',0,0,0,g); break; }
+    case 'beef': case 'tendon': case 'egg': case 'veg': g.add(topMesh(kind, 1.8)); break;
+    case 'chili': cyl(.035,.035,.12,'#c4261a',0,.06,0,g); cyl(.02,.03,.04,'#2a1a12',0,.14,0,g); box(.045,.035,.002,'#ffffff',0,.06,.035,g); break;
+    case 'scallion': { cyl(.07,.05,.03,'#e9f3d2',0,.015,0,g); for (let i = 0; i < 16; i++) box(.012,.008,.012,'#3d9b32',Math.sin(i*2.1)*.045,.035,Math.cos(i*1.3)*.04,g); break; }
+    case 'pot': g.add(makePot(extra && extra.pot && extra.pot.s === 'cook', extra && extra.pot && extra.pot.type, 'ok')); g.scale.setScalar(.8); break;
+    case 'ladle': { const c = new THREE.Mesh(new THREE.SphereGeometry(.05, 16, 8, 0, Math.PI*2, Math.PI/2, Math.PI/2), new THREE.MeshLambertMaterial({ color:'#a7adb4', side:THREE.DoubleSide })); g.add(c); const d = new THREE.Mesh(new THREE.CircleGeometry(.048, 16), mat(SOUPC[(extra && extra.soup) || 'red'])); d.rotation.x = -Math.PI/2; d.position.y = -.005; g.add(d); const h = cyl(.006,.006,.26,'#a7adb4',.07,.1,0,g,6); h.rotation.z = -.6; break; }
+    case 'trash': { for (const a of [-.9, 0, .9]) { const p = sph(.03, '#f2d43c', Math.sin(a)*.05, -.02, Math.cos(a)*.02, g, .6, 1.8, .4); p.rotation.z = a; } sph(.025,'#e8c934',0,.03,0,g); cyl(.008,.008,.03,'#6b4a2a',0,.065,0,g,6); break; }
+  }
+  return g;
+}
+
+// ===== 工作站 =====
+const STN = {};
+const pickables = [];
+function station(st, x, y, z, build, label){
+  const g = new THREE.Group(); g.position.set(x, y, z); g.userData.st = st; scene.add(g);
+  build(g);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, .4), new THREE.MeshBasicMaterial({ visible:false })); hit.position.y = .15; g.add(hit);
+  STN[st] = { st, g, pos:new THREE.Vector3(x, y, z), label }; pickables.push(g);
+  return g;
+}
+const potSlots = [];
+for (let i = 0; i < 2; i++) station('pot' + i, -1.72, TOP + .09, -0.55 + i*.6, g => { potSlots[i] = new THREE.Group(); g.add(potSlots[i]); }, '煮麵鍋');
+function binBuild(type){ return g => { box(.34, .12, .3, '#c9925a', 0, .06, 0, g); for (let i = 0; i < 10; i++) { const it = makeItem(type); it.position.set(rnd(-.08,.08), .13, rnd(-.08,.08)); it.rotation.y = rnd(0,3); g.add(it); } }; }
+station('thin', -1.72, TOP + .05, 0.65, binBuild('thin'), '細麵');
+station('wide', -1.72, TOP + .05, 1.15, binBuild('wide'), '寬麵');
+for (const [st, z] of [['red', -0.55], ['clear', 0.05]]) station(st, 1.72, TOP + .05, z, g => {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.2, .19, .3, 24, 1, true), new THREE.MeshLambertMaterial({ color:'#7c838c', side:THREE.DoubleSide })); p.position.y = .15; g.add(p);
+  const s = new THREE.Mesh(new THREE.CircleGeometry(.195, 24), mat(SOUPC[st])); s.rotation.x = -Math.PI/2; s.position.y = .27; g.add(s);
+  const b1 = topMesh('beef', 2); b1.position.set(-.06, .275, .03); g.add(b1); if (st === 'clear') { const b2 = topMesh('tendon', 2); b2.position.set(.06, .275, -.04); g.add(b2); }
+  const l = makeItem('ladle', { soup:st }); l.position.set(.08, .3, .05); l.rotation.z = .3; g.add(l);
+}, st === 'red' ? '紅燒湯' : '清燉湯');
+station('rack', 1.72, TOP + .03, 0.62, g => { for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { const b = makeBowl(null); b.position.set(0, i*.045, (k-.5)*.27); g.add(b); } }, '碗架');
+station('trash', 1.72, TOP - .35, 1.15, g => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.17, .15, .45, 20, 1, true), new THREE.MeshLambertMaterial({ color:'#5f6b75', side:THREE.DoubleSide })); c.position.y = .2; g.add(c); cyl(.17,.17,.02,'#2a1a12',0,.42,0,g); const t = makeItem('trash'); t.position.set(0,.45,0); g.add(t); }, '垃圾桶');
+const BACK_Z = 1.78;
+station('beef', -0.95, TOP + .03, BACK_Z, g => { box(.3,.05,.22,'#e8e8e8',0,.025,0,g); for (let i = 0; i < 8; i++) { const m = topMesh('beef', 1.5); m.position.set(rnd(-.1,.1), .06, rnd(-.07,.07)); m.rotation.y = rnd(0,3); g.add(m); } }, '牛肉');
+station('tendon', -0.6, TOP + .03, BACK_Z, g => { box(.3,.05,.22,'#e8e8e8',0,.025,0,g); for (let i = 0; i < 8; i++) { const m = topMesh('tendon', 1.5); m.position.set(rnd(-.1,.1), .06, rnd(-.07,.07)); g.add(m); } }, '牛筋');
+station('egg', -0.25, TOP + .03, BACK_Z, g => { box(.3,.05,.22,'#e8e8e8',0,.025,0,g); for (let i = 0; i < 6; i++) { const m = topMesh('egg', 1.6); m.position.set(rnd(-.1,.1), .07, rnd(-.07,.07)); g.add(m); } }, '滷蛋');
+station('board', 0.2, TOP + .03, BACK_Z - .05, g => { box(.42,.04,.32,'#d6a46a',0,.02,0,g); }, '工作台');
+station('veg', 0.6, TOP + .03, BACK_Z, g => { box(.3,.05,.22,'#e8e8e8',0,.025,0,g); for (let i = 0; i < 7; i++) { const m = topMesh('veg', 1.6); m.position.set(rnd(-.1,.1), .06, rnd(-.07,.07)); m.rotation.y = rnd(0,3); g.add(m); } }, '青菜');
+station('chili', 0.92, TOP + .03, BACK_Z, g => { g.add(makeItem('chili')); const b = makeItem('chili'); b.position.set(.08,0,.03); g.add(b); }, '辣油');
+station('scallion', 1.22, TOP + .03, BACK_Z, g => { const s = makeItem('scallion'); s.scale.setScalar(1.4); g.add(s); }, '蔥花');
+const boardSlot = new THREE.Group(); boardSlot.position.y = .04; STN.board.g.add(boardSlot);
+
+// ===== 阿廢 =====
+const SL_POS = new THREE.Vector3(-1.2, 0, 1.0);
+const slacker = new THREE.Group(); slacker.position.copy(SL_POS); slacker.rotation.y = Math.PI*.75; slacker.userData.st = 'slacker'; scene.add(slacker); pickables.push(slacker);
+cyl(.2,.2,.05,'#7a4a2a',0,.5,0,slacker); cyl(.03,.03,.5,'#5a3a22',0,.25,0,slacker);
+const slBody = new THREE.Group(); slacker.add(slBody);
+const slTorso = new THREE.Mesh(new THREE.CapsuleGeometry(.2, .32, 4, 12), mat('#f0f0f0')); slTorso.position.y = .82; slBody.add(slTorso);
+box(.3, .3, .02, '#2f6fb3', 0, .78, .19, slBody);
+const slHead = new THREE.Group(); slHead.position.y = 1.25; slBody.add(slHead);
+sph(.17, '#f2c9a0', 0, 0, 0, slHead);
+const slHair = new THREE.Mesh(new THREE.SphereGeometry(.178, 18, 10, 0, Math.PI*2, 0, Math.PI*.45), mat('#2b1d16')); slHair.position.y = .01; slHead.add(slHair);
+const slBand = cyl(.176,.176,.04,'#d9412b',0,.06,0,slHead); slBand.visible = false;
+const slFace = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3), new THREE.MeshBasicMaterial({ transparent:true, depthWrite:false })); slFace.position.set(0, -.01, .165); slHead.add(slFace);
+const phone = box(.06, .11, .012, '#222', .05, .98, .2, slBody); const phoneScr = new THREE.Mesh(new THREE.BoxGeometry(.05, .09, .002), new THREE.MeshBasicMaterial({ color:'#9fe0ff' })); phoneScr.position.z = .007; phone.add(phoneScr);
+for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.07, .35, 4, 8), mat('#3a3f55')); leg.position.set(s*.09, .55, .2); leg.rotation.x = Math.PI/2; slBody.add(leg); }
+const slHit = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.4, .6), new THREE.MeshBasicMaterial({ visible:false })); slHit.position.y = .7; slacker.add(slHit);
+const slSplat = new THREE.Group(); slHead.add(slSplat);
+function faceTex(){ const c = document.createElement('canvas'); c.width = c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t._c = c; return t; }
+const slFaceTex = faceTex(); slFace.material.map = slFaceTex;
+let slFaceKey = '';
+function drawSlFace(working, hit){
+  const k = working + '|' + hit; if (k === slFaceKey) return; slFaceKey = k;
+  const g = slFaceTex._c.getContext('2d'); g.clearRect(0,0,256,256); g.strokeStyle = g.fillStyle = '#2a1a12'; g.lineWidth = 9; g.lineCap = 'round';
+  if (hit) { for (const sx of [-40, 40]) { g.beginPath(); g.moveTo(128+sx-14,110); g.lineTo(128+sx+14,134); g.moveTo(128+sx+14,110); g.lineTo(128+sx-14,134); g.stroke(); } g.beginPath(); g.ellipse(128,180,20,24,0,0,7); g.fill(); }
+  else if (working) { g.beginPath(); g.arc(88,120,10,0,7); g.arc(168,120,10,0,7); g.fill(); g.beginPath(); g.moveTo(104,180); g.lineTo(152,180); g.stroke(); g.fillStyle = '#7fd0ff'; g.beginPath(); g.ellipse(205,90,9,16,0,0,7); g.fill(); }
+  else { g.beginPath(); g.moveTo(70,125); g.lineTo(105,125); g.moveTo(150,125); g.lineTo(185,125); g.stroke(); g.beginPath(); g.arc(128,170,16,.2,Math.PI-.2); g.stroke(); }
+  slFaceTex.needsUpdate = true;
+}
+
+// ===== 客人 =====
+const SKIN = ['#f6d3b3','#eec29c','#d9a77c','#b98058','#f3dccb'];
+const HAIR = ['#2b1d16','#4a2e1e','#151515','#7a4b2a','#bba38a','#8b8b8b'];
+const SHIRT = ['#3b7dd8','#e07b39','#4caf6a','#8e5bd6','#e0c340','#d94a6c','#5aa9b8'];
+const RUDE_LINES = ['怎麼這麼慢啊！','我要找你們老闆！','我朋友是美食部落客喔','這種服務也敢開店？','快一點啦！','給我打折！'];
+const WAIT_LINES = ['老闆～點餐','可以點餐嗎？','有人嗎？'];
+function buildCustomer(c){
+  const L = c.look, root = new THREE.Group(); root.userData.st = 'cust' + c.slot;
+  const shirt = c.rude ? '#222222' : L.shirt;
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.3, .55, 4, 14), mat(shirt)); body.position.y = .95; root.add(body);
+  if (c.rude) { const ch = new THREE.Mesh(new THREE.TorusGeometry(.13, .012, 6, 20, Math.PI), mat('#e6c23a')); ch.position.set(0, 1.22, .24); ch.rotation.set(-.3, 0, Math.PI); root.add(ch); }
+  for (const s of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .35, 4, 8), mat(shirt)); arm.position.set(s*.36, 1.0, .05); arm.rotation.z = s*.25; root.add(arm); }
+  const head = new THREE.Group(); head.position.y = HEAD_Y; root.add(head);
+  const skin = new THREE.Mesh(new THREE.SphereGeometry(.27, 22, 16), new THREE.MeshLambertMaterial({ color:L.skin })); head.add(skin);
+  const hm = mat(L.style === 3 ? L.shirt : L.hair);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.282, 20, 10, 0, Math.PI*2, 0, Math.PI*(L.style === 1 ? .55 : .42)), hm); hair.rotation.x = -.25; head.add(hair);
+  if (L.style === 1) { const back = new THREE.Mesh(new THREE.CylinderGeometry(.26, .24, .35, 16, 1, true, Math.PI*.6, Math.PI*.8), new THREE.MeshLambertMaterial({ color:L.hair, side:THREE.DoubleSide })); back.rotation.y = Math.PI; back.position.y = -.12; head.add(back); }
+  if (L.style === 2) sph(.1, L.hair, 0, .3, -.06, head);
+  if (L.style === 3) { box(.3, .02, .16, L.shirt, 0, .1, .27, head); }
+  const ft = faceTex(); const face = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshBasicMaterial({ map:ft, transparent:true, depthWrite:false })); face.position.set(0, -.02, .262); head.add(face);
+  const props = new THREE.Group(); head.add(props);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(.8, 1.9, .6), new THREE.MeshBasicMaterial({ visible:false })); hit.position.y = .95; root.add(hit);
+  c.root = root; c.head = head; c.skinMesh = skin; c.ft = ft; c.faceKey = ''; c.props = props;
+  scene.add(root); pickables.push(root);
+}
+function drawFace(c){
+  const ratio = c.order ? c.pat/c.patMax : c.pat/24, hit = c.splats.length > 0;
+  const angry = hit || ratio < .3 || (c.state === 'leave' && c.mood < 0);
+  const happy = c.state === 'leave' && c.mood > 0;
+  const key = [hit, angry, happy, ratio > .55, c.splats.length].join();
+  if (key === c.faceKey) return; c.faceKey = key;
+  const g = c.ft._c.getContext('2d'); g.clearRect(0,0,256,256);
+  g.strokeStyle = g.fillStyle = '#2a1a12'; g.lineWidth = 8; g.lineCap = 'round';
+  const L = c.look;
+  if (c.rude) { g.fillStyle = '#111'; g.beginPath(); g.roundRect(56,92,62,34,10); g.roundRect(138,92,62,34,10); g.fill(); g.fillRect(112,100,32,8); }
+  else if (hit) { for (const sx of [-34, 34]) { g.beginPath(); g.moveTo(128+sx-13,96); g.lineTo(128+sx+13,120); g.moveTo(128+sx+13,96); g.lineTo(128+sx-13,120); g.stroke(); } }
+  else { g.beginPath(); g.arc(94,110,10,0,7); g.arc(162,110,10,0,7); g.fill(); if (L.glasses) { g.lineWidth = 5; g.beginPath(); g.arc(94,110,24,0,7); g.moveTo(186,110); g.arc(162,110,24,0,7); g.moveTo(118,110); g.lineTo(138,110); g.stroke(); g.lineWidth = 8; } }
+  g.fillStyle = '#2a1a12';
+  if (angry && !hit) { g.beginPath(); g.moveTo(66,78); g.lineTo(112,92); g.moveTo(190,78); g.lineTo(144,92); g.stroke(); }
+  g.beginPath();
+  if (hit) { g.fillStyle = '#5a1a12'; g.ellipse(128,170,22,28,0,0,7); g.fill(); }
+  else if (happy) { g.arc(128,150,28,.15,Math.PI-.15); g.stroke(); }
+  else if (angry) { g.arc(128,190,26,Math.PI+.3,-.3); g.stroke(); }
+  else if (ratio > .55) { g.arc(128,150,22,.25,Math.PI-.25); g.stroke(); }
+  else { g.moveTo(106,170); g.lineTo(150,170); g.stroke(); }
+  if (angry) { g.strokeStyle = '#d9412b'; g.lineWidth = 7; const ax = 200, ay = 50; g.beginPath(); g.moveTo(ax-16,ay-4); g.quadraticCurveTo(ax,ay,ax-4,ay-20); g.moveTo(ax+4,ay-20); g.quadraticCurveTo(ax,ay,ax+20,ay-4); g.moveTo(ax+20,ay+4); g.quadraticCurveTo(ax,ay,ax+4,ay+20); g.stroke(); }
+  for (const s of c.splats) {
+    const soup = s.soup ? SOUPC[s.soup] : (s.kind === 'chili' ? '#c4261a' : null);
+    if (soup) { g.globalAlpha = .85; g.fillStyle = soup; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(60 + k*27, 90 + (k%2)*30, 9, 30 + (k%3)*16, 0, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    if (s.kind === 'egg') { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(150,80,48,34,.3,0,7); g.fill(); g.fillStyle = '#f0a823'; g.beginPath(); g.arc(150,80,18,0,7); g.fill(); g.fillRect(146,90,9,60); }
+    if (s.kind === 'scallion') { g.fillStyle = '#3d9b32'; for (let k = 0; k < 40; k++) g.fillRect(128 + Math.sin(k*2.7)*90 - 5, 128 + Math.cos(k*1.9)*90 - 5, 11, 11); }
+    if (s.kind === 'chili') { g.fillStyle = '#7fd0ff'; g.beginPath(); g.ellipse(80,150,8,20,0,0,7); g.ellipse(176,150,8,20,0,0,7); g.fill(); }
+  }
+  c.ft.needsUpdate = true;
+  c.skinMesh.material.color.set(c.splats.some(s => s.kind === 'chili') ? '#ff8a6a' : (c.rude && ratio < .4 ? '#f2a083' : L.skin));
+}
+function addProp(c, s){
+  const P = c.props, n = P.children.length;
+  const hang = (col, wide) => { for (let k = 0; k < 9; k++) { const x = -.2 + k*.05; const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(x, .2, .12), new THREE.Vector3(x*1.05, .05, .28), new THREE.Vector3(x + Math.sin(k)*.03, -.15, .29), new THREE.Vector3(x, -.3 - (k%3)*.06, .26)]); P.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, wide ? .012 : .006, 5), mat(col))); } };
+  switch (s.kind) {
+    case 'bowl': { const b = makeBowl(null); b.scale.setScalar(2.3); b.rotation.set(Math.PI + .15, 0, .1); b.position.set(0, .48, 0); P.add(b); if (s.noodle) hang(NOODLEC.ok, false); break; }
+    case 'pot': { const p = makePot(false); p.scale.setScalar(1.75); p.rotation.set(Math.PI + .2, 0, -.15); p.position.set(0, .6, 0); P.add(p); hang(NOODLEC.ok, false); break; }
+    case 'thin': case 'wide': hang('#f6e7b0', s.kind === 'wide'); break;
+    case 'beef': case 'tendon': case 'veg': { const m = topMesh(s.kind, 3); m.position.set(rnd(-.12,.12), .2 + n*.01, .2); m.rotation.set(1.1, 0, rnd(-.5,.5)); P.add(m); break; }
+    case 'trash': { const t = makeItem('trash'); t.scale.setScalar(2.2); t.position.set(.05, .3, 0); t.rotation.z = -.4; P.add(t); break; }
+  }
+}
+
+// ===== 遊戲狀態 =====
+let G = null, state = 'title', last = performance.now();
+function newBowl(){ return { noodle:null, soup:null, level:0, spill:false, tops:new Set(), spice:0, scallion:false }; }
+const player = { pos:new THREE.Vector3(0, 1.6, -0.3), yaw:0, pitch:-0.12, walk:null, bob:0 };
+function newGame(){
+  if (G) { for (const c of G.custs) if (c) { removeCust(c); if (c.servedBowl) scene.remove(c.servedBowl); } for (const f of G.flying) scene.remove(f.mesh); for (const s of G.stains) scene.remove(s.mesh); for (const d of G.drops) scene.remove(d.mesh); }
+  for (const f of fxs) f.e.remove(); fxs.length = 0;
+  G = { t:0, dur:300, money:0, ratings:[], served:0, hitNormal:0, hitRude:0, wakes:0, left:0,
+    custs:[null,null,null], spawnT:2, hand:null, board:null, pots:[{s:'empty'},{s:'empty'}], pour:null,
+    flying:[], drops:[], stains:[], sel:-1, toast:null, shake:0, potKeys:['',''], handKey:null, boardKey:null,
+    sl:{ work:0, say:'', sayT:0, act:0, splat:0 } };
+  player.pos.set(0, 1.6, -0.3); player.yaw = 0; player.pitch = -0.12; player.walk = null;
+  slSplat.clear();
+}
+function removeCust(c){ scene.remove(c.root); const i = pickables.indexOf(c.root); if (i >= 0) pickables.splice(i, 1); for (const e of [c.elBub, c.elBar]) e && e.remove(); }
+function diff(){ return G.t < 70 ? 0 : G.t < 170 ? 1 : 2; }
+function makeOrder(){
+  const d = diff();
+  const dish = pick(DISHES.filter(x => (x.lvl||0) <= d));
+  const o = { dish, noodle: Math.random()<.5 ? 'thin' : 'wide', soup: dish.soup, tops: new Set(dish.tops), spice:0, scallion:true };
+  if (d >= 1 && Math.random() < .55) o.spice = 1 + (Math.random()<.4 ? 1 : 0);
+  if (d >= 1 && Math.random() < .35) o.tops.add('egg');
+  if (d >= 2 && Math.random() < .3) o.scallion = false;
+  if (d === 0 && Math.random() < .25) o.tops.add('egg');
+  o.price = dish.price + (o.tops.has('egg') ? 15 : 0);
+  return o;
+}
+function spawn(slot){
+  const rude = G.t > 40 && Math.random() < .22;
+  const look = { skin:pick(SKIN), hair:pick(HAIR), style:Math.floor(Math.random()*4), shirt:pick(SHIRT), glasses:!rude && Math.random()<.25 };
+  const c = { slot, look, rude, state:'arrive', ax: slot === 0 ? -3.5 : 3.5, pat:24, patMax:24, order:null,
+    say:'', sayT:0, splats:[], bob:Math.random()*6, nextRude: rnd(4,8), mood:0 };
+  buildCustomer(c);
+  c.elBub = document.createElement('div'); c.elBub.className = 'lb bub'; labelsEl.append(c.elBub);
+  c.elBar = document.createElement('div'); c.elBar.className = 'lb'; c.elBar.innerHTML = '<div class="ord"></div><div class="bar"><i></i></div>'; labelsEl.append(c.elBar);
+  G.custs[slot] = c;
+  return c;
+}
+function say(c, txt, t=2.2){ c.say = txt; c.sayT = t; }
+function leave(c, mood, delay = 1){ c.state = 'leave'; c.mood = mood; c.leaveDelay = delay; }
+function headPos(c){ return new THREE.Vector3(SEATS[c.slot] + c.ax, HEAD_Y, CUST_Z); }
+
+function judge(b, o){
+  let s = 5; const notes = [];
+  if (!b.noodle) { s -= 3; notes.push('沒有麵'); }
+  else {
+    if (b.noodle.type !== o.noodle) { s -= 1; notes.push(o.noodle==='thin' ? '我要細麵' : '我要寬麵'); }
+    if (b.noodle.done === 'raw') { s -= 1; notes.push('麵沒熟'); }
+    if (b.noodle.done === 'mushy') { s -= 1; notes.push('麵爛掉了'); }
+  }
+  if (o.soup) {
+    if (!b.soup || b.level < .15) { s -= 2; notes.push('湯呢？'); }
+    else {
+      if (b.soup !== o.soup) { s -= 1.5; notes.push(b.soup==='mix' ? '湯混在一起了' : '湯不對'); }
+      else if (b.level < .6) { s -= .5; notes.push('湯太少'); }
+      if (b.spill) { s -= .5; notes.push('碗外面都是湯'); }
+    }
+  } else if (b.level > .1) { s -= 1; notes.push('乾麵怎麼有湯'); }
+  for (const t of o.tops) if (!b.tops.has(t)) { s -= 1; notes.push('少了' + TOP_NAME[t]); }
+  for (const t of b.tops) if (!o.tops.has(t)) { s -= .5; notes.push('我沒點' + TOP_NAME[t]); }
+  if (b.spice !== o.spice) { s -= .5*Math.abs(b.spice-o.spice)+.5; notes.push(b.spice > o.spice ? '太辣了！' : '不夠辣'); }
+  if (b.scallion !== o.scallion) { s -= 1; notes.push(o.scallion ? '蔥呢？' : '我說不要蔥'); }
+  return { stars: clamp(Math.round(s), 1, 5), notes };
+}
+function serve(c){
+  const b = G.hand.bowl, o = c.order;
+  let { stars, notes } = judge(b, o);
+  if (c.rude) stars = Math.min(stars, 3);
+  G.ratings.push(stars); G.served++; G.hand = null;
+  let pay = 0;
+  if (stars >= 2) { pay = o.price + (stars === 5 ? 30 : stars === 4 ? 10 : 0) + (c.pat/c.patMax > .5 ? 10 : 0); G.money += pay; SFX.coin(); } else SFX.bad();
+  const line = stars >= 5 ? pick(['讚啦！','好香！','下次再來！','完美！']) : stars >= 3 ? notes[0] + '…算了' : notes[0] + '！';
+  say(c, c.rude ? pick(['普普通通啦','就這樣？','難吃死了，錢照付啦']) : line, 2);
+  const hp = headPos(c);
+  fxText('★'.repeat(stars) + '☆'.repeat(5 - stars), hp.clone().add(new THREE.Vector3(0,.55,0)), '#ffb400', 20);
+  if (pay) fxText('+$' + pay, hp.clone().add(new THREE.Vector3(0,-.4,0)), '#8fe07a', 22);
+  const bm = makeBowl(b); bm.position.set(SEATS[c.slot], FRONT_TOP + .06, -1.45); scene.add(bm); c.servedBowl = bm;
+  leave(c, stars >= 3 ? 1 : -1, 1.6);
+}
+
+// ===== 互動 =====
+function toast(t){ G.toast = { txt:t, t:1.8 }; }
+const REACH = 1.35;
+function stPos(st){
+  if (st.startsWith('cust')) { const c = G.custs[+st[4]]; return c ? new THREE.Vector3(SEATS[c.slot], 0, -1.5) : null; }
+  if (st === 'slacker') return SL_POS.clone();
+  return STN[st] ? STN[st].pos.clone() : null;
+}
+function hDist(p){ return Math.hypot(p.x - player.pos.x, p.z - player.pos.z); }
+function clampPlayer(p){
+  p.x = clamp(p.x, -1.2, 1.2); p.z = clamp(p.z, -0.95, 1.3);
+  const dx = p.x - SL_POS.x, dz = p.z - SL_POS.z, d = Math.hypot(dx, dz);
+  if (d < .45 && d > 0) { p.x = SL_POS.x + dx/d*.45; p.z = SL_POS.z + dz/d*.45; }
+}
+function reachThen(st, fn){
+  const p = stPos(st); if (!p) return;
+  if (hDist(p) <= REACH) { fn(); return; }
+  const dir = new THREE.Vector3(player.pos.x - p.x, 0, player.pos.z - p.z).normalize();
+  const tgt = p.clone().add(dir.multiplyScalar(.85)); clampPlayer(tgt);
+  player.walk = { tgt, st, fn, look:p };
+}
+function act(st, holdPtr){
+  if (!st) return;
+  const H = G.hand;
+  if (st.startsWith('cust')) {
+    const c = G.custs[+st[4]]; if (!c || c.state === 'leave' || c.state === 'arrive') return;
+    if (c.state === 'wait') { takeOrder(c); SFX.tap(); return; }
+    if (H && H.kind === 'bowl' && (H.bowl.noodle || H.bowl.level > .05)) { serve(c); return; }
+    G.sel = c.slot; SFX.tap(); if (H && H.kind !== 'bowl') toast('按「丟！」可以把' + ITEM_NAME[H.kind] + '丟過去'); else if (!H) toast('先去做一碗麵'); return;
+  }
+  if (st === 'slacker') { pokeSlacker(); return; }
+  if (st === 'board') {
+    if (!H && G.board) { G.hand = { kind:'bowl', bowl:G.board }; G.board = null; SFX.tap(); return; }
+    if (H && H.kind === 'bowl' && !G.board) { G.board = H.bowl; G.hand = null; SFX.tap(); return; }
+    toast(G.board ? '工作台上已經有碗了' : '這裡可以放碗'); return;
+  }
+  if (st === 'rack') { if (H) { toast('手上有東西，先放下或丟掉'); return; } G.hand = { kind:'bowl', bowl:newBowl() }; SFX.tap(); return; }
+  if (st === 'trash') {
+    if (H) { if (H.kind === 'pot') returnPot(H.pot, true); G.hand = null; noise(.15,.15,800); toast('丟進垃圾桶了'); return; }
+    G.hand = { kind:'trash' }; SFX.tap(); return;
+  }
+  if (st === 'thin' || st === 'wide') {
+    if (!H) { G.hand = { kind:st }; SFX.tap(); return; }
+    const i = G.pots.findIndex(p => p.s === 'empty');
+    if (i < 0) { toast('兩個鍋子都在煮了'); return; }
+    G.pots[i] = { s:'cook', type:st, t:0, dinged:false }; SFX.boil(); toast((st === 'thin' ? '細麵' : '寬麵') + '下鍋了'); return;
+  }
+  if (st === 'pot0' || st === 'pot1') {
+    const i = +st[3], p = G.pots[i];
+    if (p.s === 'gone') { if (H && H.kind === 'pot') { G.pots[i] = H.pot; G.hand = null; } else toast('鍋子被你拿走了'); return; }
+    if (H && (H.kind === 'thin' || H.kind === 'wide')) { if (p.s !== 'empty') { toast('這鍋在煮了'); return; } G.pots[i] = { s:'cook', type:H.kind, t:0, dinged:false }; G.hand = null; SFX.boil(); return; }
+    if (H && H.kind === 'bowl') {
+      if (p.s === 'empty') { toast('鍋子是空的，先下麵'); return; }
+      if (H.bowl.noodle) { toast('碗裡已經有麵了'); return; }
+      H.bowl.noodle = { type:p.type, done: p.t < 5 ? 'raw' : p.t < 12 ? 'ok' : 'mushy' }; G.pots[i] = { s:'empty' }; SFX.tap(); return;
+    }
+    if (!H) { G.hand = { kind:'pot', pot:p }; G.pots[i] = { s:'gone' }; SFX.clang(); toast('你把整鍋拿起來了…'); return; }
+    toast('手上有東西了'); return;
+  }
+  if (st === 'red' || st === 'clear') {
+    if (H && H.kind === 'bowl') { if (holdPtr && holdPtr.down) { G.pour = { type:st, ptr:holdPtr }; } else { H.bowl.level = Math.min(1, H.bowl.level + .12); mixSoup(H.bowl, st); toast('按住不放可以一直倒'); } return; }
+    if (!H) { G.hand = { kind:'ladle', soup:st }; SFX.tap(); return; }
+    toast('拿碗來裝湯'); return;
+  }
+  if (['beef','tendon','egg','veg','chili','scallion'].includes(st)) {
+    if (!H) { G.hand = { kind:st }; SFX.tap(); return; }
+    if (H.kind !== 'bowl') { toast('手上拿著' + ITEM_NAME[H.kind]); return; }
+    const b = H.bowl;
+    if (st === 'chili') b.spice = (b.spice + 1) % 3;
+    else if (st === 'scallion') b.scallion = !b.scallion;
+    else if (b.tops.has(st)) b.tops.delete(st); else b.tops.add(st);
+    SFX.tap(); return;
+  }
+}
+function mixSoup(b, type){ if (!b.soup) b.soup = type; else if (b.soup !== type && b.soup !== 'mix') b.soup = 'mix'; }
+function returnPot(pot, empty){ const i = G.pots.findIndex(p => p.s === 'gone'); if (i >= 0) G.pots[i] = empty ? { s:'empty' } : pot; }
+function takeOrder(c){
+  c.order = makeOrder(); c.state = 'order';
+  c.patMax = c.pat = Math.max(60, (c.rude ? 85 : 110) - diff()*12);
+  say(c, '我要' + c.order.dish.name + '！', 2.2);
+  if (G.sel < 0 || !G.custs[G.sel] || G.custs[G.sel].state !== 'order') G.sel = c.slot;
+}
+function drop(){
+  const H = G.hand; if (!H) { toast('手上沒東西'); return; }
+  if (H.kind === 'bowl') {
+    if (!G.board) { G.board = H.bowl; G.hand = null; toast('碗放到後面工作台了'); }
+    else toast('工作台上已經有碗了');
+    return;
+  }
+  if (H.kind === 'pot') { returnPot(H.pot, false); toast('鍋子放回爐子上'); }
+  G.hand = null; SFX.tap();
+}
+
+// ===== 阿廢 =====
+const EXCUSES = ['等我這局打完','我在休息耶','老闆又沒在看','腰好痛…','五分鐘就好','你先做嘛'];
+function slSay(t){ G.sl.say = t; G.sl.sayT = 2.2; }
+function pokeSlacker(){
+  const s = G.sl;
+  if (s.work > 0) { slSay(pick(['在做了啦！','不要催啦'])); return; }
+  if (Math.random() < .45) { slSay(pick(EXCUSES)); SFX.bad(); return; }
+  s.work = 12; s.act = .5; G.wakes++; slSay('好啦…'); SFX.tap();
+}
+function hitSlacker(f){
+  const s = G.sl; s.work = Math.max(s.work, 22); s.act = .4; s.splat = 4; G.wakes++;
+  slSplat.clear();
+  const it = makeItem(f.kind, f); it.scale.multiplyScalar(f.kind === 'bowl' || f.kind === 'pot' ? 1.4 : 1.6); it.position.set(0, .2, .05); if (f.kind === 'bowl' || f.kind === 'pot') { it.rotation.x = Math.PI; it.position.y = .32; } slSplat.add(it);
+  slSay(pick(['好啦好啦我做！','痛！我起來了啦','你很過分欸！'])); SFX.splat();
+}
+function slackerWork(){
+  const waiting = G.custs.find(c => c && c.state === 'wait');
+  if (waiting) { takeOrder(waiting); slSay('來了來了～'); return; }
+  const i = G.pots.findIndex(p => p.s === 'empty');
+  if (i >= 0) {
+    const need = G.custs.filter(c => c && c.state === 'order').map(c => c.order.noodle);
+    for (const p of G.pots) if (p.s === 'cook') { const j = need.indexOf(p.type); if (j >= 0) need.splice(j,1); }
+    if (need.length) { G.pots[i] = { s:'cook', type:need[0], t:0, dinged:false }; slSay('麵下好了'); SFX.boil(); }
+  }
+}
+
+// ===== 丟東西 =====
+const GRAV = 9.8;
+function handWorldPos(){ camera.updateMatrixWorld(); return new THREE.Vector3(.22, -.27, -.62).applyMatrix4(camera.matrixWorld); }
+function throwIt(){
+  const H = G.hand; if (!H) { toast('手上沒東西可以丟'); return; }
+  G.hand = null; G.pour = null;
+  const from = handWorldPos(), dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  let vel = dir.clone().multiplyScalar(8).add(new THREE.Vector3(0, 1.6, 0));
+  let best = null, bestAng = .3;
+  const targets = G.custs.filter(c => c && c.state !== 'arrive' && !(c.state === 'leave' && c.leaveDelay <= 0)).map(c => ({ p:headPos(c) }));
+  slacker.updateMatrixWorld(true);
+  targets.push({ p:new THREE.Vector3().setFromMatrixPosition(slHead.matrixWorld) });
+  for (const t of targets) { const v = t.p.clone().sub(camera.position); const ang = v.angleTo(dir); if (ang < bestAng) { bestAng = ang; best = t; } }
+  if (best) { const d = best.p.clone().sub(from), T = Math.max(.18, d.length()/9); vel = d.divideScalar(T); vel.y += .5*GRAV*T; }
+  const mesh = makeItem(H.kind, H); if (H.kind === 'bowl' || H.kind === 'pot') mesh.scale.multiplyScalar(1.2);
+  mesh.position.copy(from); scene.add(mesh);
+  G.flying.push({ ...H, mesh, pos:from, vel, spin:new THREE.Vector3(rnd(-12,12), rnd(-8,8), rnd(-12,12)), t:0 });
+  if (H.kind === 'pot') G.pots.forEach((p, i) => { if (p.s === 'gone') G.pots[i] = { s:'empty' }; });
+  SFX.whoosh();
+}
+function stainCol(f){
+  if (f.kind === 'chili') return '#c4261a';
+  if (f.kind === 'ladle') return SOUPC[f.soup];
+  if (f.kind === 'bowl' && f.bowl && f.bowl.soup) return SOUPC[f.bowl.soup];
+  if (f.kind === 'egg') return '#e8b23a';
+  if (f.kind === 'veg' || f.kind === 'scallion') return '#4c9a3a';
+  if (f.kind === 'pot') return SOUPC.water;
+  return '#c8a060';
+}
+const dropGeo = new THREE.SphereGeometry(.02, 6, 4);
+function splash(p, f){
+  const col = stainCol(f);
+  for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(dropGeo, mat(col)); m.position.copy(p); scene.add(m); G.drops.push({ mesh:m, vel:new THREE.Vector3(rnd(-2,2), rnd(.5,3), rnd(-.5,2)), t:0 }); }
+}
+function stain(p, normal, col){
+  const m = new THREE.Mesh(new THREE.CircleGeometry(rnd(.08, .16), 14), new THREE.MeshLambertMaterial({ color:col, transparent:true, opacity:.8, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 }));
+  m.position.copy(p).addScaledVector(normal, .005); m.lookAt(p.clone().add(normal)); scene.add(m); G.stains.push({ mesh:m, t:0 });
+  if (G.stains.length > 40) scene.remove(G.stains.shift().mesh);
+}
+function landOn(f, c){
+  const hp = headPos(c);
+  splash(hp, f);
+  const heavy = f.kind === 'pot' || f.kind === 'bowl'; if (heavy) SFX.clang(); SFX.splat(); G.shake = heavy ? .3 : .15;
+  const s = f.kind === 'bowl' ? { kind:'bowl', soup:f.bowl && f.bowl.soup, noodle:!!(f.bowl && f.bowl.noodle) } : { kind:f.kind, soup: f.kind === 'ladle' ? f.soup : f.kind === 'pot' ? 'water' : null };
+  c.splats.push(s); addProp(c, s);
+  const wasLeaving = c.state === 'leave';
+  if (c.rude) {
+    G.hitRude++; say(c, pick(['你給我記住！','我要上網留負評！','哇啊啊燙燙燙！']), 2.2);
+    fxText('爽！', hp.clone().add(new THREE.Vector3(0, .5, 0)), '#ffc93c', 48);
+    for (const o of G.custs) if (o && o !== c && o.state !== 'leave') { o.pat = Math.min(o.patMax, o.pat + 15); say(o, pick(['好球！','幹得好！','👏👏👏']), 1.8); }
+    SFX.cheer();
+  } else {
+    G.hitNormal++; if (!wasLeaving || c.mood >= 0) G.ratings.push(1);
+    say(c, pick(['你在幹嘛！！','我只是來吃麵的…','我要報警！','這是我的新衣服欸！']), 2.4);
+    fxText('★☆☆☆☆', hp.clone().add(new THREE.Vector3(0, .55, 0)), '#ffb400', 20);
+    for (const o of G.custs) if (o && o !== c && o.state !== 'leave') { o.pat -= 8; say(o, pick(['蛤？？','好可怕…','這家店怎麼了']), 1.8); }
+  }
+  leave(c, -2, 2.2);
+}
+function updateFlying(dt){
+  slacker.updateMatrixWorld(true);
+  const sh = new THREE.Vector3().setFromMatrixPosition(slHead.matrixWorld);
+  for (const f of G.flying) {
+    f.t += dt; f.vel.y -= GRAV*dt; f.pos.addScaledVector(f.vel, dt);
+    f.mesh.position.copy(f.pos); f.mesh.rotation.x += f.spin.x*dt; f.mesh.rotation.y += f.spin.y*dt; f.mesh.rotation.z += f.spin.z*dt;
+    for (const c of G.custs) {
+      if (!c || c.state === 'arrive' || (c.state === 'leave' && c.leaveDelay <= 0)) continue;
+      const hp = headPos(c);
+      if (f.pos.distanceTo(hp) < .36 || (Math.abs(f.pos.x - hp.x) < .38 && Math.abs(f.pos.z - CUST_Z) < .3 && f.pos.y > .5 && f.pos.y < HEAD_Y)) { f.done = true; landOn(f, c); break; }
+    }
+    if (f.done) continue;
+    if (f.pos.distanceTo(sh) < .3 || (Math.hypot(f.pos.x - SL_POS.x, f.pos.z - SL_POS.z) < .3 && f.pos.y < 1.2)) { f.done = true; hitSlacker(f); splash(sh, f); continue; }
+    const col = stainCol(f), p = f.pos;
+    let n = null;
+    if (p.y <= 0.01) { n = new THREE.Vector3(0,1,0); p.y = 0.01; }
+    else if (p.x < -1.99) { n = new THREE.Vector3(1,0,0); p.x = -1.99; }
+    else if (p.x > 1.99) { n = new THREE.Vector3(-1,0,0); p.x = 1.99; }
+    else if (p.z > 2.04) { n = new THREE.Vector3(0,0,-1); p.z = 2.04; }
+    else if (p.z < -4.34) { n = new THREE.Vector3(0,0,1); p.z = -4.34; }
+    else if (p.y > 2.8) { n = new THREE.Vector3(0,-1,0); p.y = 2.79; }
+    else if (p.z < -1.25 && p.z > -1.75 && p.y < FRONT_TOP + .06) { n = new THREE.Vector3(0,1,0); p.y = FRONT_TOP + .065; }
+    else if (p.z < -1.66 && p.z > -1.78 && p.y > 2.4) { n = new THREE.Vector3(0,0,1); p.z = -1.66; }
+    else if ((Math.abs(p.x) > 1.47 || p.z > 1.57) && p.y < TOP + .06) { n = new THREE.Vector3(0,1,0); p.y = TOP + .06; }
+    if (n || f.t > 3) { f.done = true; if (n) { stain(p, n, col); splash(p, f); if (f.kind === 'pot' || f.kind === 'bowl') SFX.clang(); SFX.splat(); } }
+  }
+  for (const f of G.flying) if (f.done) scene.remove(f.mesh);
+  G.flying = G.flying.filter(f => !f.done);
+  for (const d of G.drops) { d.t += dt; d.vel.y -= GRAV*dt; d.mesh.position.addScaledVector(d.vel, dt); if (d.mesh.position.y < .01) d.mesh.position.y = .01; }
+  for (const d of G.drops) if (d.t > .8) scene.remove(d.mesh);
+  G.drops = G.drops.filter(d => d.t <= .8);
+}
+
+// ===== HTML 標籤 =====
+const labelsEl = $('labels');
+const tmpV = new THREE.Vector3();
+function toScreen(v){ tmpV.copy(v).project(camera); return { x:(tmpV.x*.5+.5)*innerWidth, y:(-tmpV.y*.5+.5)*innerHeight, vis: tmpV.z < 1 && tmpV.z > -1 && Math.abs(tmpV.x) < 1.3 && Math.abs(tmpV.y) < 1.3 }; }
+function place(el, v, show = true){
+  const s = toScreen(v);
+  if (!show || !s.vis) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  if (el.style.display === 'none') el.style.display = '';
+  el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`;
+}
+const stLabels = {};
+for (const st of ['pot0','pot1','thin','wide','red','clear','rack','trash','beef','tendon','egg','board','veg','chili','scallion']) { const e = document.createElement('div'); e.className = 'lb tag'; labelsEl.append(e); stLabels[st] = e; }
+const slBubble = document.createElement('div'); slBubble.className = 'lb bub'; labelsEl.append(slBubble);
+const slTag = document.createElement('div'); slTag.className = 'lb tag'; labelsEl.append(slTag);
+const fxs = [];
+function fxText(t, pos, col, size){ const e = document.createElement('div'); e.className = 'fx'; e.textContent = t; e.style.color = col; e.style.fontSize = size + 'px'; labelsEl.append(e); fxs.push({ e, pos, t:0 }); }
+function setText(el, t){ if (el._t !== t) { el._t = t; el.textContent = t; } }
+function setClass(el, c){ if (el._c !== c) { el._c = c; el.className = c; } }
+function updateLabels(dt){
+  for (const st in stLabels) {
+    const e = stLabels[st], p = STN[st].pos.clone().add(new THREE.Vector3(0, st.startsWith('pot') ? .45 : (st === 'red' || st === 'clear') ? .5 : .32, 0));
+    let t = STN[st].label, cls = 'lb tag';
+    if (st.startsWith('pot')) { const pt = G.pots[+st[3]]; if (pt.s === 'cook') { t = (pt.type === 'thin' ? '細麵 ' : '寬麵 ') + (pt.t < 5 ? '煮麵中 ' + Math.ceil(5 - pt.t) : pt.t < 12 ? '好了！拿碗來撈' : '煮爛了！'); cls += pt.t < 5 ? ' cook' : pt.t < 12 ? ' ok' : ' bad'; } else if (pt.s === 'gone') t = '（鍋子被拿走）'; else t = '空鍋'; }
+    if ((st === 'red' || st === 'clear') && G.hand && G.hand.kind === 'bowl') t += '（按住倒）';
+    if (st === 'chili' && G.hand && G.hand.kind === 'bowl') t = '辣油：' + SPICE[G.hand.bowl.spice];
+    if (st === 'board' && G.board) t = '工作台（有碗）';
+    setText(e, t); setClass(e, cls);
+    place(e, p, hDist(STN[st].pos) < 3.2);
+  }
+  for (const c of G.custs) {
+    if (!c) continue;
+    const hp = headPos(c);
+    if (c.sayT > 0) { setText(c.elBub, c.say); setClass(c.elBub, 'lb bub' + (c.rude && c.state !== 'leave' ? ' rude' : '')); place(c.elBub, hp.clone().add(new THREE.Vector3(0, .62, 0))); } else c.elBub.style.display = 'none';
+    if (c.state === 'wait' || c.state === 'order') {
+      const r = Math.max(0, c.pat/c.patMax), bar = c.elBar.lastChild.firstChild;
+      bar.style.width = (r*100).toFixed(0) + '%'; bar.style.background = r > .5 ? '#5cc85c' : r > .25 ? '#ffc93c' : '#e0412b';
+      setText(c.elBar.firstChild, c.state === 'wait' ? '👆 點我點餐' : (G.sel === c.slot ? '▶ ' : '') + c.order.dish.short + (c.rude ? '（奧客）' : ''));
+      place(c.elBar, new THREE.Vector3(SEATS[c.slot] + c.ax, 1.02, -1.3));
+    } else c.elBar.style.display = 'none';
+  }
+  const sh = new THREE.Vector3().setFromMatrixPosition(slHead.matrixWorld);
+  if (G.sl.sayT > 0) { setText(slBubble, G.sl.say); place(slBubble, sh.clone().add(new THREE.Vector3(0, .3, 0))); } else slBubble.style.display = 'none';
+  setText(slTag, G.sl.work > 0 ? `阿廢 認真中 ${Math.ceil(G.sl.work)}s` : '阿廢（點他／丟他）'); setClass(slTag, 'lb tag' + (G.sl.work > 0 ? ' ok' : ''));
+  place(slTag, sh.clone().add(new THREE.Vector3(0, -.75, 0)));
+  for (const f of fxs) { f.t += dt; f.pos.y += dt*.35; place(f.e, f.pos); f.e.style.opacity = Math.min(1, 2.2 - f.t*1.4); }
+  for (let i = fxs.length - 1; i >= 0; i--) if (fxs[i].t > 1.6) { fxs[i].e.remove(); fxs.splice(i, 1); }
+}
+
+// ===== 輸入 =====
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pickAt(x, y){
+  ndc.set(x/innerWidth*2 - 1, -(y/innerHeight)*2 + 1); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(pickables, true);
+  for (const h of hits) { let o = h.object; while (o && !o.userData.st) o = o.parent; if (o && o.userData.st) return h.distance > 6 ? null : o.userData.st; }
+  return null;
+}
+const ptrs = new Map();
+cv.addEventListener('pointerdown', e => {
+  audio(); if (state !== 'play') return;
+  const P = { id:e.pointerId, sx:e.clientX, sy:e.clientY, x:e.clientX, y:e.clientY, t:performance.now(), moved:false, down:true, st:pickAt(e.clientX, e.clientY) };
+  ptrs.set(e.pointerId, P);
+  try { cv.setPointerCapture(e.pointerId); } catch(_){}
+  if ((P.st === 'red' || P.st === 'clear') && G.hand && G.hand.kind === 'bowl') { P.pour = true; reachThen(P.st, () => act(P.st, P)); }
+});
+cv.addEventListener('pointermove', e => {
+  const P = ptrs.get(e.pointerId); if (!P) return;
+  const dx = e.clientX - P.x, dy = e.clientY - P.y; P.x = e.clientX; P.y = e.clientY;
+  if (!P.moved && Math.hypot(P.x - P.sx, P.y - P.sy) > 10) P.moved = true;
+  if (P.moved) { player.yaw -= dx*.0055; player.pitch = clamp(player.pitch - dy*.0045, -1.2, .9); if (player.walk) player.walk.look = null; }
+});
+function ptrEnd(e){
+  const P = ptrs.get(e.pointerId); if (!P) return; ptrs.delete(e.pointerId); P.down = false;
+  if (G && G.pour && G.pour.ptr === P) G.pour = null;
+  if (state !== 'play' || P.pour) return;
+  if (!P.moved && performance.now() - P.t < 600) { const st = pickAt(P.x, P.y); if (st) reachThen(st, () => act(st)); }
+}
+cv.addEventListener('pointerup', ptrEnd); cv.addEventListener('pointercancel', ptrEnd);
+const joy = { id:null, x:0, y:0 };
+const joyEl = $('joy'), knob = $('knob');
+joyEl.addEventListener('pointerdown', e => { audio(); joy.id = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch(_){} joyMove(e); });
+joyEl.addEventListener('pointermove', e => { if (e.pointerId === joy.id) joyMove(e); });
+function joyEnd(e){ if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; }
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+function joyMove(e){ const r = joyEl.getBoundingClientRect(); let x = (e.clientX - r.left - r.width/2)/(r.width/2), y = (e.clientY - r.top - r.height/2)/(r.height/2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = y; knob.style.transform = `translate(${x*34}px,${y*34}px)`; if (l > .2) player.walk = null; }
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; if (state !== 'play') return; if (e.code === 'Space') { e.preventDefault(); throwIt(); } if (e.code === 'KeyX') drop(); if (e.code === 'Escape') pause(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+$('throwBtn').addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (state === 'play') throwIt(); });
+$('dropBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play') drop(); });
+$('pauseBtn').addEventListener('click', () => pause());
+
+// ===== 更新 =====
+function updatePlayer(dt){
+  let mx = joy.x, mz = joy.y;
+  if (keys.KeyW || keys.ArrowUp) mz = -1; if (keys.KeyS || keys.ArrowDown) mz = 1; if (keys.KeyA) mx = -1; if (keys.KeyD) mx = 1;
+  if (keys.ArrowLeft) player.yaw += dt*2; if (keys.ArrowRight) player.yaw -= dt*2;
+  const sp = 2.4, s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+  let vx = 0, vz = 0;
+  if (Math.abs(mx) > .1 || Math.abs(mz) > .1) { player.walk = null; vx = (mx*c + mz*s)*sp; vz = (-mx*s + mz*c)*sp; }
+  else if (player.walk) {
+    const w = player.walk, d = new THREE.Vector3(w.tgt.x - player.pos.x, 0, w.tgt.z - player.pos.z), L = d.length();
+    if (w.look) { const ty = Math.atan2(-(w.look.x - player.pos.x), -(w.look.z - player.pos.z)); let dy = ty - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); player.yaw += dy*Math.min(1, dt*8); player.pitch += (-.35 - player.pitch)*Math.min(1, dt*4); }
+    const tp = stPos(w.st);
+    if (!tp || L < .05 || hDist(tp) <= REACH - .05) { player.walk = null; if (tp && hDist(tp) <= REACH + .05) w.fn(); }
+    else { vx = d.x/L*Math.min(sp*1.3, L/dt); vz = d.z/L*Math.min(sp*1.3, L/dt); }
+  }
+  player.pos.x += vx*dt; player.pos.z += vz*dt; clampPlayer(player.pos);
+  const moving = Math.hypot(vx, vz) > .1; if (moving) player.bob += dt*10;
+  camera.position.set(player.pos.x, 1.6 + (moving ? Math.sin(player.bob)*.02 : 0), player.pos.z);
+  let sx = 0, sy = 0; if (G.shake > 0) { sx = rnd(-1,1)*G.shake*.03; sy = rnd(-1,1)*G.shake*.03; }
+  camera.rotation.set(player.pitch + sy, player.yaw + sx, 0);
+  camera.updateMatrixWorld();
+}
+function update(dt){
+  G.t += dt;
+  if (G.t >= G.dur) { finish(); return; }
+  if (G.shake > 0) G.shake -= dt;
+  if (G.toast && (G.toast.t -= dt) <= 0) G.toast = null;
+  updatePlayer(dt);
+  G.spawnT -= dt;
+  if (G.spawnT <= 0 && G.t < G.dur - 20) {
+    const free = [0,1,2].filter(i => !G.custs[i]);
+    if (free.length) spawn(pick(free));
+    G.spawnT = Math.max(10, 22 - G.t/22) * rnd(.8, 1.2);
+  }
+  for (const c of G.custs) {
+    if (!c) continue;
+    if (c.sayT > 0) c.sayT -= dt;
+    if (c.state === 'arrive') { c.ax *= Math.pow(.02, dt); if (Math.abs(c.ax) < .02) { c.ax = 0; c.state = 'wait'; say(c, pick(WAIT_LINES), 2); } }
+    else if (c.state === 'leave') {
+      if (c.leaveDelay > 0) c.leaveDelay -= dt;
+      else { c.ax += (c.slot === 0 ? -1 : 1) * dt * 2.6; if (c.servedBowl) { scene.remove(c.servedBowl); c.servedBowl = null; } if (Math.abs(c.ax) > 4) { removeCust(c); G.custs[c.slot] = null; continue; } }
+    } else {
+      c.pat -= dt * (c.rude ? 1.3 : 1);
+      if (c.rude && (c.nextRude -= dt) <= 0) { say(c, pick(RUDE_LINES), 2); c.nextRude = rnd(5,9); }
+      if (c.pat <= 0) { G.ratings.push(1); G.left++; say(c, c.rude ? '爛店！' : '等太久了，不吃了', 2); fxText('★☆☆☆☆', headPos(c).add(new THREE.Vector3(0,.55,0)), '#ffb400', 20); SFX.bad(); leave(c, -1, 1); }
+    }
+    const walking = c.state === 'arrive' || (c.state === 'leave' && c.leaveDelay <= 0);
+    c.root.position.set(SEATS[c.slot] + c.ax, walking ? Math.abs(Math.sin(G.t*9))*.05 : 0, CUST_Z);
+    c.head.rotation.z = c.splats.length ? Math.sin(G.t*20)*.05 : Math.sin(G.t*1.5 + c.bob)*.03;
+    drawFace(c);
+  }
+  if (G.sel >= 0 && (!G.custs[G.sel] || G.custs[G.sel].state !== 'order')) {
+    G.sel = -1; let best = 1e9;
+    for (const c of G.custs) if (c && c.state === 'order' && c.pat < best) { best = c.pat; G.sel = c.slot; }
+  } else if (G.sel < 0) { for (const c of G.custs) if (c && c.state === 'order') { G.sel = c.slot; break; } }
+  for (const p of G.pots) if (p.s === 'cook') { p.t += dt; if (!p.dinged && p.t >= 5) { p.dinged = true; SFX.ding(); } }
+  if (G.pour) {
+    const b = G.hand && G.hand.kind === 'bowl' ? G.hand.bowl : null;
+    if (!b || !G.pour.ptr.down || hDist(STN[G.pour.type].pos) > REACH + .1) G.pour = null;
+    else { b.level += dt*.32; mixSoup(b, G.pour.type); if (b.level > 1) { b.level = 1; if (!b.spill) { b.spill = true; toast('湯滿出來了！'); } } if (Math.random() < dt*8) SFX.pour(); }
+  }
+  const s = G.sl;
+  if (s.sayT > 0) s.sayT -= dt;
+  if (s.splat > 0) { s.splat -= dt; if (s.splat <= 0) slSplat.clear(); }
+  if (s.work > 0) { s.work -= dt; s.act -= dt; if (s.act <= 0) { s.act = 2; slackerWork(); } if (s.work <= 0) slSay(pick(['我休息一下','手好痠','換你了'])); }
+  else if (s.sayT <= 0 && Math.random() < dt*.05) slSay(pick(['哈哈哈這影片','手遊抽到 SSR 了！','好無聊喔','…zzz']));
+  updateFlying(dt);
+}
+
+// ===== 畫面同步 =====
+const handGroup = new THREE.Group(); handGroup.position.set(.22, -.27, -.62); camera.add(handGroup);
+const pourStream = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), mat('#8f3a12')); pourStream.visible = false; scene.add(pourStream);
+const steamGeo = new THREE.SphereGeometry(.04, 8, 6), steamMat = new THREE.MeshBasicMaterial({ color:'#ffffff', transparent:true, opacity:.35, depthWrite:false });
+const steams = [];
+for (const st of ['pot0','pot1','red','clear']) for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(steamGeo, steamMat); scene.add(m); steams.push({ m, st, ph:i/4 }); }
+function bowlKey(b){ return b ? [b.noodle ? b.noodle.type + b.noodle.done : '', b.soup, Math.round(b.level*12), [...b.tops].join(), b.spice, b.scallion, b.spill].join('|') : 'none'; }
+function sync(){
+  const H = G.hand, hk = H ? H.kind + (H.kind === 'bowl' ? bowlKey(H.bowl) : H.kind === 'pot' ? (H.pot.s + H.pot.type) : (H.soup || '')) : '';
+  if (hk !== G.handKey) { G.handKey = hk; handGroup.clear(); if (H) { const m = makeItem(H.kind, H); if (H.kind === 'bowl') m.scale.setScalar(.95); if (H.kind === 'pot') m.scale.setScalar(.7); handGroup.add(m); } }
+  handGroup.rotation.x = .35;
+  const bk = bowlKey(G.board); if (bk !== G.boardKey) { G.boardKey = bk; boardSlot.clear(); if (G.board) boardSlot.add(makeBowl(G.board)); }
+  for (let i = 0; i < 2; i++) { const p = G.pots[i], dn = p.t < 5 ? 'raw' : p.t < 12 ? 'ok' : 'mushy', k = p.s + (p.type || '') + (p.s === 'cook' ? dn : ''); if (k !== G.potKeys[i]) { G.potKeys[i] = k; potSlots[i].clear(); if (p.s !== 'gone') potSlots[i].add(makePot(p.s === 'cook', p.type, dn)); } }
+  if (G.pour) { const a = STN[G.pour.type].pos.clone().add(new THREE.Vector3(0, .4, 0)), b = handWorldPos(); pourStream.visible = true; pourStream.material = mat(SOUPC[G.pour.type]); pourStream.position.copy(a).add(b).multiplyScalar(.5); pourStream.scale.y = a.distanceTo(b); pourStream.lookAt(b); pourStream.rotateX(Math.PI/2); } else pourStream.visible = false;
+  const now = performance.now()/1000;
+  for (const s of steams) { const p = STN[s.st].pos, on = s.st.startsWith('pot') ? G.pots[+s.st[3]].s === 'cook' : true; s.m.visible = on; const f = (now*.5 + s.ph) % 1; s.m.position.set(p.x + Math.sin(f*6 + s.ph*9)*.05, p.y + .3 + f*.6, p.z + Math.cos(f*5)*.05); s.m.scale.setScalar(.6 + f*1.6); }
+  const working = G.sl.work > 0;
+  slBand.visible = working; phone.visible = !working;
+  slBody.position.y = working ? .25 + Math.abs(Math.sin(now*8))*.04 : 0; slBody.rotation.x = working ? 0 : .18;
+  slHead.rotation.x = working ? 0 : .35; slHead.rotation.z = working ? Math.sin(now*6)*.1 : 0;
+  drawSlFace(working, G.sl.splat > 0);
+  const mins = 11*60 + Math.floor(G.t / G.dur * 180), hh = Math.floor(mins/60), mm = mins % 60;
+  setText($('clock'), `🕐 ${hh}:${String(mm).padStart(2,'0')}`);
+  setText($('money'), `$ ${G.money.toLocaleString()}`);
+  const n = G.ratings.length; setText($('rate'), `★ ${n ? (G.ratings.reduce((a,b)=>a+b,0)/n).toFixed(1) : '—'}`);
+  $('prog').style.width = (G.t/G.dur*100).toFixed(1) + '%';
+  const c = G.sel >= 0 ? G.custs[G.sel] : null; let html;
+  if (!c || !c.order) html = `<b style="color:#d9412b">點菜單</b>${G.custs.some(x => x && x.state === 'wait') ? '轉向前面櫃台，點客人點餐' : '等客人上門…'}`;
+  else { const o = c.order; html = `${c.rude ? '<span class="rude">奧客</span>' : ''}<b>${o.dish.name}</b>${o.noodle === 'thin' ? '細麵' : '寬麵'}・${o.soup ? (o.soup === 'red' ? '紅燒湯' : '清燉湯') : '不要湯'}・${SPICE[o.spice]}・${o.scallion ? '加蔥' : '不要蔥'}<br>料：${[...o.tops].map(t => TOP_NAME[t]).join('、')}`; }
+  const b = H && H.kind === 'bowl' ? H.bowl : null;
+  if (b) html += `<div class="bw">碗裡：${b.noodle ? (b.noodle.type === 'thin' ? '細麵' : '寬麵') + (b.noodle.done === 'raw' ? '(生)' : b.noodle.done === 'mushy' ? '(爛)' : '') : '沒麵'}・${b.soup ? ({red:'紅燒湯',clear:'清燉湯',mix:'混湯'})[b.soup] + Math.round(b.level*100) + '%' : '沒湯'}・${[...b.tops].map(t => TOP_NAME[t]).join('、') || '沒料'}・${SPICE[b.spice]}・${b.scallion ? '有蔥' : '沒蔥'}</div>`;
+  if ($('ticket')._h !== html) { $('ticket')._h = html; $('ticket').innerHTML = html; }
+  setText($('handLbl'), H ? '手上：' + ITEM_NAME[H.kind] : '空手');
+  $('gauge').style.display = b ? 'block' : 'none';
+  if (b) { const gi = $('gauge').firstChild; gi.style.height = (b.level*100).toFixed(0) + '%'; gi.style.background = SOUPC[b.soup] || '#999'; }
+  const aim = pickAt(innerWidth/2, innerHeight/2);
+  $('cross').className = aim ? 'on' : '';
+  let al = ''; if (aim) { if (aim.startsWith('cust')) { const cc = G.custs[+aim[4]]; al = cc ? (cc.rude ? '奧客' : '客人') : ''; } else al = aim === 'slacker' ? '阿廢' : (STN[aim] ? STN[aim].label : ''); }
+  setText($('aimLbl'), al);
+  setText($('hint'), G.toast ? G.toast.txt : hintText()); $('hint').className = G.toast ? 't' : '';
+}
+function hintText(){
+  const H = G.hand, b = H && H.kind === 'bowl' ? H.bowl : null, c = G.sel >= 0 ? G.custs[G.sel] : null, o = c && c.order;
+  if (G.custs.some(x => x && x.state === 'wait') && !o) return '轉向前面櫃台，點客人幫他點餐';
+  if (H && H.kind !== 'bowl') return '手上拿著' + ITEM_NAME[H.kind] + '，對準客人按「丟！」';
+  if (!o) return G.served === 0 ? '拖曳畫面轉頭，左下搖桿走路' : (G.sl.work > 0 ? '等客人上門… 阿廢難得在認真' : '等客人上門… 阿廢又在滑手機');
+  if (!b) return G.board ? '去後面工作台把碗拿起來' : '右邊櫃台點「碗架」拿碗';
+  if (!b.noodle) { if (G.pots.some(p => p.s === 'cook' && p.t >= 5)) return '鍋子好了，拿著碗點鍋子撈麵'; if (G.pots.some(p => p.s === 'cook')) return '麵煮好會叮一聲，先去倒湯、加料'; return '左邊點「' + (o.noodle === 'thin' ? '細麵' : '寬麵') + '」下鍋'; }
+  if (o.soup && b.level < .6) return '右邊按住「' + (o.soup === 'red' ? '紅燒湯' : '清燉湯') + '」倒到虛線以上';
+  return '後面加料、辣油、蔥，做好回櫃台點客人上菜';
+}
+
+// ===== 流程 =====
+function show(id){ for (const o of document.querySelectorAll('.ov')) o.classList.toggle('on', o.id === id); $('hud').classList.toggle('on', state === 'play'); }
+function refreshEnds(){
+  const got = getEnds(); $('bEnds').textContent = `結局 ${got.length}/${ENDINGS.length}`;
+  $('endsList').innerHTML = ENDINGS.map(e => got.includes(e.id) ? `<div><b>${e.name}</b><br>${e.desc}</div>` : `<div class="lock"><b>？？？</b><br>還沒解鎖</div>`).join('');
+}
+function start(){ audio(); newGame(); state = 'play'; show(null); last = performance.now(); }
+function pause(){ if (state !== 'play') return; state = 'pause'; G.pour = null; show('pauseOv'); }
+function finish(){
+  state = 'end'; G.pour = null;
+  const n = G.ratings.length, avg = n ? G.ratings.reduce((a,b)=>a+b,0)/n : 0;
+  let id = 'normal';
+  if (G.hitNormal >= 3) id = 'news';
+  else if (n >= 3 && avg < 2.5) id = 'fired';
+  else if (avg >= 4.5 && G.served >= 10) id = 'legend';
+  else if (G.hitRude >= 3 && G.hitNormal === 0) id = 'hero';
+  else if (G.wakes >= 8) id = 'lazy';
+  else if (G.money >= 2500) id = 'rich';
+  addEnd(id); refreshEnds();
+  const E = ENDINGS.find(e => e.id === id);
+  $('stats').innerHTML = `<span>營業額</span><span>$ ${G.money.toLocaleString()}</span><span>出餐</span><span>${G.served} 碗</span><span>平均評價</span><span>★ ${n ? avg.toFixed(1) : '—'}</span><span>氣走的客人</span><span>${G.left} 位</span><span>砸中奧客</span><span>${G.hitRude} 次</span><span>砸中無辜客人</span><span>${G.hitNormal} 次</span><span>叫阿廢起來做事</span><span>${G.wakes} 次</span>`;
+  $('endingBox').innerHTML = `<small>結局</small><b>${E.name}</b>${E.desc}` + (id === 'news' ? `<div class="news">【社會新聞】${pick(NEWS)}</div>` : '');
+  SFX.ding(); show('endOv');
+}
+$('bStart').onclick = start; $('bAgain').onclick = start;
+$('bHow').onclick = () => show('howOv'); $('bHow2').onclick = () => { $('bHowBack').dataset.back = 'pauseOv'; show('howOv'); };
+$('bHowBack').onclick = () => { const b = $('bHowBack').dataset.back; $('bHowBack').dataset.back = ''; show(b || 'title'); };
+$('bEnds').onclick = () => { refreshEnds(); show('endsOv'); }; $('bEndsBack').onclick = () => show('title');
+$('bResume').onclick = () => { state = 'play'; show(null); last = performance.now(); };
+$('bQuit').onclick = $('bTitle').onclick = () => { state = 'title'; refreshEnds(); show('title'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+refreshEnds();
+
+newGame();
+function loop(now){
+  const dt = Math.min(.05, (now - last)/1000); last = now;
+  if (state === 'play') { update(dt); if (state === 'play') { sync(); updateLabels(dt); } }
+  else if (state === 'title') { camera.position.set(0, 1.6, -0.3); camera.rotation.set(-.12, Math.sin(now/4000)*.5, 0); }
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__dbg = { G:() => G, act, throwIt, spawn, player, pickAt, drop, STN, get state(){ return state; } };
+</script>
+</body>
+</html>
