@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>巷口麵館打工記</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d9412b;--cream:#fff4dc;--ink:#2a1a12;--sun:#ffc93c;--wood:#8a5a32}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#3b2417;overflow:hidden}
+body{font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#2a1a12cc;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));z-index:5}
+.ov.on{display:flex}
+.card{background:var(--cream);border:4px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);padding:22px 20px;width:min(380px,100%);max-height:100%;overflow:auto;text-align:center;touch-action:pan-y}
+h1{font:400 34px/1.1 "Dela Gothic One","Noto Sans TC",sans-serif;margin:4px 0 6px;color:var(--red)}
+h2{font:400 24px/1.2 "Dela Gothic One","Noto Sans TC",sans-serif;margin:0 0 8px}
+.sub{margin:0 0 14px;font-weight:700}
+.noren{display:flex;justify-content:center;gap:4px;margin:-6px 0 10px}
+.noren span{background:var(--red);color:#fff;font:400 18px "Dela Gothic One",sans-serif;padding:8px 6px 14px;border-radius:0 0 8px 8px}
+button{font:900 18px "Noto Sans TC",sans-serif;min-height:50px;padding:0 20px;border-radius:14px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--ink);margin:5px;touch-action:manipulation;cursor:pointer}
+button.alt{background:#fff}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.how{text-align:left;font-size:14px;margin:0 0 10px;padding-left:20px}
+.how li{margin:3px 0}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;font-size:13px;margin:8px 0}
+.ends div{border:2px solid var(--ink);border-radius:10px;padding:6px 8px;background:#fff}
+.ends div.lock{opacity:.45;background:#eee}
+.stat{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;font-weight:700;margin:10px 0;font-size:15px}
+.ending{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px;margin:10px 0}
+.ending b{display:block;font:400 20px "Dela Gothic One","Noto Sans TC",sans-serif;color:var(--red)}
+.news{font-family:serif;background:#f3efe4;border:2px solid #444;padding:8px;margin-top:6px;font-weight:900}
+.small{font-size:12px;opacity:.7;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="ov on" id="title"><div class="card">
+  <div class="noren"><span>巷</span><span>口</span><span>麵</span><span>館</span></div>
+  <h1>麵館打工記</h1>
+  <p class="sub">午餐尖峰三小時。兩個人顧店，只有一個在做事。</p>
+  <button id="bStart">開始營業</button><br>
+  <button class="alt" id="bHow">怎麼玩</button><button class="alt" id="bEnds">結局 0/7</button>
+  <p class="small">虛構的店，與任何真實店家無關。</p>
+</div></div>
+
+<div class="ov" id="howOv"><div class="card">
+  <h2>怎麼玩</h2>
+  <ol class="how">
+    <li><b>點客人</b>幫他點餐，下面會出現他的點菜單。</li>
+    <li><b>點碗架</b>拿一個碗放到工作台。</li>
+    <li><b>點細麵或寬麵</b>下鍋。麵煮好會「叮」，鍋子變<b style="color:#2a8a3a">綠色</b>時點鍋子撈起來，太久會煮爛。</li>
+    <li><b>按住湯鍋</b>倒湯，倒到碗旁邊的虛線以上，別滿出來。乾麵不要湯。</li>
+    <li>點<b>牛肉、牛筋、滷蛋、青菜</b>加料（再點一次拿掉），<b>辣油</b>點幾下決定辣度，<b>蔥花</b>點一下加蔥。</li>
+    <li>做好了<b>點客人上菜</b>。做錯可以點垃圾桶倒掉重來。</li>
+    <li><b>廚房所有東西都能拖起來往客人甩</b>：碗、麵、牛肉、滷蛋、辣油、整鍋麵、湯杓、垃圾。戴墨鏡的奧客儘管丟，普通客人被丟會給一星。</li>
+    <li>同事<b>阿廢</b>一直在滑手機。點他可能會來幫忙點餐和下麵，拿東西丟他一定會起來做事。</li>
+  </ol>
+  <button id="bHowBack">知道了</button>
+</div></div>
+
+<div class="ov" id="endsOv"><div class="card">
+  <h2>結局收集</h2>
+  <div class="ends" id="endsList"></div>
+  <button id="bEndsBack">返回</button>
+</div></div>
+
+<div class="ov" id="pauseOv"><div class="card">
+  <h2>休息一下</h2>
+  <button id="bResume">繼續</button><br>
+  <button class="alt" id="bHow2">怎麼玩</button><button class="alt" id="bQuit">回標題</button>
+</div></div>
+
+<div class="ov" id="endOv"><div class="card">
+  <h2>打烊了</h2>
+  <div class="stat" id="stats"></div>
+  <div class="ending" id="endingBox"></div>
+  <button id="bAgain">再上一班</button><button class="alt" id="bTitle">回標題</button>
+</div></div>
+
+<script>
+'use strict';
+// ===== 防止 iPhone 雙擊／捏合縮放 =====
+for (const t of ['gesturestart','gesturechange','gestureend','dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive:false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTouchEnd < 350) e.preventDefault(); lastTouchEnd = n; }, { passive:false });
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive:false });
+cv.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+
+const W = 400, H = 760, FONT = '"Noto Sans TC",system-ui,sans-serif', DISP = '"Dela Gothic One","Noto Sans TC",sans-serif';
+let scale = 1, offX = 0, offY = 0, dpr = 1;
+function resize(){
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  const vw = innerWidth, vh = innerHeight;
+  cv.width = Math.round(vw*dpr); cv.height = Math.round(vh*dpr);
+  cv.style.width = vw+'px'; cv.style.height = vh+'px';
+  scale = Math.min(vw/W, vh/H); offX = (vw - W*scale)/2; offY = (vh - H*scale)/2;
+}
+addEventListener('resize', resize); resize();
+
+// ===== 聲音 =====
+let AC = null;
+function audio(){ if (!AC) { try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (AC && AC.state==='suspended') AC.resume(); }
+function tone(f, d=0.12, type='sine', v=0.15, slide=0){
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide), t+d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t+d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d);
+}
+function noise(d=0.25, v=0.25, hp=600){
+  if (!AC) return; const t = AC.currentTime, n = AC.sampleRate*d, buf = AC.createBuffer(1, n, AC.sampleRate), a = buf.getChannelData(0);
+  for (let i=0;i<n;i++) a[i] = (Math.random()*2-1)*(1-i/n);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = buf; f.type='highpass'; f.frequency.value = hp; g.gain.value = v; s.connect(f).connect(g).connect(AC.destination); s.start(t);
+}
+const SFX = {
+  ding(){ tone(1320,.5,'sine',.18); setTimeout(()=>tone(1760,.6,'sine',.12),90); },
+  tap(){ tone(520,.06,'square',.05); },
+  coin(){ tone(988,.08,'square',.08); setTimeout(()=>tone(1319,.18,'square',.08),70); },
+  splat(){ noise(.35,.35,300); tone(180,.25,'sawtooth',.12,-120); },
+  clang(){ tone(900,.4,'triangle',.18,-300); tone(1340,.3,'square',.06); noise(.12,.2,2000); },
+  whoosh(){ noise(.2,.12,1500); },
+  bad(){ tone(220,.25,'sawtooth',.1,-80); },
+  pour(){ noise(.08,.05,900); },
+  cheer(){ for (let i=0;i<5;i++) setTimeout(()=>noise(.08,.15,1500+Math.random()*2000), i*60); }
+};
+
+// ===== 資料 =====
+const DISHES = [
+  { name:'紅燒牛肉麵', short:'紅燒牛肉', soup:'red',   tops:['beef'],          price:160 },
+  { name:'清燉牛肉麵', short:'清燉牛肉', soup:'clear', tops:['beef'],          price:160 },
+  { name:'紅燒牛筋麵', short:'紅燒牛筋', soup:'red',   tops:['tendon'],        price:170 },
+  { name:'清燉半筋半肉麵', short:'半筋半肉', soup:'clear', tops:['beef','tendon'], price:190, lvl:1 },
+  { name:'陽春麵',     short:'陽春麵',   soup:'clear', tops:['veg'],           price:60 },
+  { name:'乾拌麵',     short:'乾拌麵',   soup:null,    tops:['veg'],           price:70, lvl:1 },
+  { name:'紅燒綜合麵', short:'綜合麵',   soup:'red',   tops:['beef','tendon','veg'], price:210, lvl:2 },
+];
+const TOP_NAME = { beef:'牛肉', tendon:'牛筋', egg:'滷蛋', veg:'青菜' };
+const SPICE = ['不辣','小辣','大辣'];
+const ITEM_NAME = { bowl:'碗', thin:'細麵', wide:'寬麵', beef:'牛肉', tendon:'牛筋', egg:'滷蛋', veg:'青菜', chili:'辣油', scallion:'蔥花', pot:'整鍋麵', ladle:'一杓湯', trash:'垃圾' };
+
+const ENDINGS = [
+  { id:'news',   name:'上新聞了',   desc:'把好幾個普通客人砸成落湯雞，影片在網路上瘋傳。' },
+  { id:'fired',  name:'被炒魷魚',   desc:'評價太低，老闆叫你明天不用來了。' },
+  { id:'legend', name:'麵神降臨',   desc:'評價 4.5 星以上又出了一大堆碗，美食部落客排隊來拍。' },
+  { id:'hero',   name:'奧客剋星',   desc:'只砸奧客、不傷無辜，整條巷子的店家都來跟你握手。' },
+  { id:'lazy',   name:'阿廢的逆襲', desc:'你一直叫阿廢做事，監視器剛好拍到他在認真工作，老闆把他升成店長了。' },
+  { id:'rich',   name:'日進斗金',   desc:'一個中午賺超過 3,000 元，老闆偷偷幫你加薪。' },
+  { id:'normal', name:'平凡的一天', desc:'沒什麼特別的，就是很累的一個中午。' },
+];
+const NEWS = ['巷口麵館店員朝客人丟麵 影片三小時破百萬觀看','「我只是點了一碗陽春麵」 男子頭頂麵碗走出店外','網友票選年度最狂店員 麵館員工飛碗神準'];
+function getEnds(){ try { return JSON.parse(localStorage.getItem('cook_endings')||'[]'); } catch(e){ return []; } }
+function addEnd(id){ const e = getEnds(); if (!e.includes(id)) { e.push(id); try { localStorage.setItem('cook_endings', JSON.stringify(e)); } catch(_){} } }
+
+// ===== 版面 =====
+const SEATS = [72, 200, 328], HEADY = 152, COUNTER_Y = 226;
+const R = {
+  ticket:{x:8,y:276,w:290,h:72},
+  slacker:{x:304,y:274,w:90,h:76},
+  pot0:{x:8,y:356,w:92,h:114}, pot1:{x:104,y:356,w:92,h:114},
+  red:{x:204,y:356,w:92,h:114}, clear:{x:300,y:356,w:92,h:114},
+  thin:{x:8,y:478,w:108,h:66}, wide:{x:8,y:550,w:108,h:66},
+  board:{x:124,y:478,w:152,h:138},
+  rack:{x:284,y:478,w:108,h:66}, trash:{x:284,y:550,w:108,h:66},
+  beef:{x:8,y:624,w:60,h:78}, tendon:{x:73,y:624,w:60,h:78}, egg:{x:138,y:624,w:60,h:78},
+  veg:{x:203,y:624,w:60,h:78}, chili:{x:268,y:624,w:60,h:78}, scallion:{x:333,y:624,w:60,h:78},
+  pause:{x:352,y:4,w:42,h:36},
+};
+const inR = (r, x, y) => x >= r.x && x <= r.x+r.w && y >= r.y && y <= r.y+r.h;
+const BOWL_X = R.board.x + R.board.w/2 - 8, BOWL_Y = R.board.y + 82;
+
+// ===== 遊戲狀態 =====
+let G = null, state = 'title', last = performance.now();
+const rnd = (a,b) => a + Math.random()*(b-a), pick = a => a[Math.floor(Math.random()*a.length)];
+function newBowl(){ return { noodle:null, soup:null, level:0, spill:false, tops:new Set(), spice:0, scallion:false }; }
+function newGame(){
+  G = { t:0, dur:240, money:0, ratings:[], served:0, hitNormal:0, hitRude:0, wakes:0, left:0,
+    custs:[null,null,null], spawnT:1.5, bowl:null, pots:[{s:'empty'},{s:'empty'}], pour:null, ptr:null,
+    flying:[], fx:[], stains:[], sel:-1, toast:null, shake:0,
+    sl:{ work:0, say:'', sayT:0, act:0, splat:0, splatKind:null } };
+}
+
+// ===== 客人 =====
+const SKIN = ['#f6d3b3','#eec29c','#d9a77c','#b98058','#f3dccb'];
+const HAIR = ['#2b1d16','#4a2e1e','#151515','#7a4b2a','#bba38a','#8b8b8b'];
+const SHIRT = ['#3b7dd8','#e07b39','#4caf6a','#8e5bd6','#e0c340','#d94a6c','#5aa9b8'];
+const RUDE_LINES = ['怎麼這麼慢啊！','我要找你們老闆！','我朋友是美食部落客喔','這種服務也敢開店？','快一點啦！','給我打折！'];
+const WAIT_LINES = ['老闆～點餐','可以點餐嗎？','有人嗎？'];
+function diff(){ return G.t < 60 ? 0 : G.t < 140 ? 1 : 2; }
+function makeOrder(){
+  const d = diff();
+  const dish = pick(DISHES.filter(x => (x.lvl||0) <= d));
+  const o = { dish, noodle: Math.random()<.5 ? 'thin' : 'wide', soup: dish.soup, tops: new Set(dish.tops), spice:0, scallion:true };
+  if (d >= 1 && Math.random() < .55) o.spice = 1 + (Math.random()<.4 ? 1 : 0);
+  if (d >= 1 && Math.random() < .35) o.tops.add('egg');
+  if (d >= 2 && Math.random() < .3) o.scallion = false;
+  if (d === 0 && Math.random() < .25) o.tops.add('egg');
+  o.price = dish.price + (o.tops.has('egg') && !dish.tops.includes('egg') ? 15 : 0);
+  return o;
+}
+function spawn(slot){
+  const rude = G.t > 45 && Math.random() < .2;
+  const look = { skin:pick(SKIN), hair:pick(HAIR), style:Math.floor(Math.random()*4), shirt:pick(SHIRT), glasses:!rude && Math.random()<.25 };
+  G.custs[slot] = { slot, look, rude, state:'arrive', ax: slot===2 ? 140 : -140, pat:18, patMax:18, order:null,
+    say:'', sayT:0, splats:[], bob:Math.random()*6, nextRude: rnd(4,8), mood:0, served:false };
+}
+function custX(c){ return SEATS[c.slot] + c.ax; }
+function say(c, txt, t=2.2){ c.say = txt; c.sayT = t; }
+function leave(c, mood){ c.state = 'leave'; c.mood = mood; c.leaveT = 0; }
+
+// ===== 碗的評分 =====
+function judge(b, o){
+  let s = 5; const notes = [];
+  if (!b.noodle) { s -= 3; notes.push('沒有麵'); }
+  else {
+    if (b.noodle.type !== o.noodle) { s -= 1; notes.push(o.noodle==='thin' ? '我要細麵' : '我要寬麵'); }
+    if (b.noodle.done === 'raw') { s -= 1; notes.push('麵沒熟'); }
+    if (b.noodle.done === 'mushy') { s -= 1; notes.push('麵爛掉了'); }
+  }
+  if (o.soup) {
+    if (!b.soup || b.level < .15) { s -= 2; notes.push('湯呢？'); }
+    else {
+      if (b.soup !== o.soup) { s -= 1.5; notes.push(b.soup==='mix' ? '湯混在一起了' : '湯不對'); }
+      else if (b.level < .6) { s -= .5; notes.push('湯太少'); }
+      if (b.spill) { s -= .5; notes.push('碗外面都是湯'); }
+    }
+  } else if (b.level > .1) { s -= 1; notes.push('乾麵怎麼有湯'); }
+  for (const t of o.tops) if (!b.tops.has(t)) { s -= 1; notes.push('少了' + TOP_NAME[t]); }
+  for (const t of b.tops) if (!o.tops.has(t)) { s -= .5; notes.push('我沒點' + TOP_NAME[t]); }
+  if (b.spice !== o.spice) { s -= .5*Math.abs(b.spice-o.spice)+.5; notes.push(b.spice > o.spice ? '太辣了！' : '不夠辣'); }
+  if (b.scallion !== o.scallion) { s -= 1; notes.push(o.scallion ? '蔥呢？' : '我說不要蔥'); }
+  return { stars: Math.max(1, Math.min(5, Math.round(s))), notes };
+}
+function serve(c){
+  const b = G.bowl, o = c.order;
+  let { stars, notes } = judge(b, o);
+  if (c.rude) stars = Math.min(stars, 3);
+  G.ratings.push(stars); G.served++; G.bowl = null;
+  let pay = 0;
+  if (stars >= 2) {
+    pay = o.price + (stars === 5 ? 30 : stars === 4 ? 10 : 0) + (c.pat/c.patMax > .5 ? 10 : 0);
+    G.money += pay; SFX.coin();
+  } else SFX.bad();
+  const line = stars >= 5 ? pick(['讚啦！','好香！','下次再來！','完美！']) : stars >= 3 ? notes[0] + '…算了' : notes[0] + '！';
+  say(c, c.rude ? pick(['普普通通啦','就這樣？','難吃死了，錢照付啦']) : line, 2);
+  G.fx.push({ k:'stars', x:custX(c), y:HEADY-60, n:stars, t:0 });
+  if (pay) G.fx.push({ k:'txt', x:custX(c), y:HEADY+40, txt:'+$'+pay, col:'#1d7a2f', t:0 });
+  c.served = true; leave(c, stars >= 3 ? 1 : -1); c.leaveDelay = 1.1;
+}
+
+// ===== 輸入 =====
+function toLogical(e){ return { x:(e.clientX - offX)/scale, y:(e.clientY - offY)/scale }; }
+function stationAt(x, y){
+  if (inR(R.pause, x, y)) return 'pause';
+  if (y < COUNTER_Y + 44 && y > 44) { for (const c of G.custs) if (c && c.state !== 'leave' && Math.abs(x - custX(c)) < 58) return 'cust' + c.slot; return null; }
+  if (inR(R.board, x, y)) return 'board';
+  for (const k of ['slacker','pot0','pot1','red','clear','thin','wide','rack','trash','beef','tendon','egg','veg','chili','scallion']) if (inR(R[k], x, y)) return k;
+  return null;
+}
+function grabKind(st){
+  switch (st) {
+    case 'board': return G.bowl ? 'bowl' : null;
+    case 'pot0': case 'pot1': return G.pots[+st[3]].s === 'empty' ? null : 'pot';
+    case 'red': case 'clear': return 'ladle';
+    case 'rack': return 'bowl';
+    case 'slacker': case 'pause': return null;
+    default: return st && !st.startsWith('cust') ? st : null;
+  }
+}
+cv.addEventListener('pointerdown', e => {
+  audio(); if (state !== 'play' || G.ptr) return;
+  const p = toLogical(e), st = stationAt(p.x, p.y);
+  G.ptr = { id:e.pointerId, st, sx:p.x, sy:p.y, x:p.x, y:p.y, hist:[{x:p.x,y:p.y,t:performance.now()}], drag:null };
+  try { cv.setPointerCapture(e.pointerId); } catch(_){}
+  if (st === 'red' || st === 'clear') startPour(st);
+});
+cv.addEventListener('pointermove', e => {
+  const P = G && G.ptr; if (!P || e.pointerId !== P.id) return;
+  const p = toLogical(e); P.x = p.x; P.y = p.y;
+  P.hist.push({ x:p.x, y:p.y, t:performance.now() }); if (P.hist.length > 8) P.hist.shift();
+  if (!P.drag && Math.hypot(p.x-P.sx, p.y-P.sy) > 14) {
+    const k = grabKind(P.st);
+    if (k) {
+      G.pour = null;
+      const d = { kind:k, soup:null, bowl:null, pot:null };
+      if (P.st === 'board') { d.bowl = G.bowl; G.bowl = null; }
+      if (P.st === 'red' || P.st === 'clear') d.soup = P.st;
+      if (P.st === 'pot0' || P.st === 'pot1') { const i = +P.st[3]; d.pot = G.pots[i]; G.pots[i] = { s:'empty' }; }
+      P.drag = d;
+    }
+  }
+});
+function endPtr(e){
+  const P = G && G.ptr; if (!P || e.pointerId !== P.id) return;
+  G.ptr = null; G.pour = null;
+  if (state !== 'play') return;
+  if (!P.drag) { if (Math.hypot(P.x-P.sx, P.y-P.sy) < 20) tap(P.st, P.x, P.y); return; }
+  // 拖曳放開：算速度
+  const h = P.hist, now = performance.now(); let a = h[0];
+  for (const q of h) if (now - q.t < 110) { a = q; break; }
+  const dt = Math.max(16, now - a.t)/1000, vx = (P.x - a.x)/dt, vy = (P.y - a.y)/dt;
+  const d = P.drag, flung = vy < -650 || P.y < COUNTER_Y + 40;
+  if (inR(R.slacker, P.x, P.y) && !flung) { hitSlacker(d); return; }
+  if (!flung) { dropBack(d, P.x, P.y); return; }
+  let tx = P.x + vx*.16, ty = P.y + vy*.16;
+  if (P.y < COUNTER_Y + 40 && Math.hypot(vx,vy) < 500) { tx = P.x; ty = P.y; }
+  tx = Math.max(10, Math.min(W-10, tx)); ty = Math.max(70, Math.min(COUNTER_Y+20, ty));
+  // 往上甩但沒指準時，自動吸到最近的客人
+  let best = null, bd = 70;
+  for (const c of G.custs) if (c && c.state !== 'leave') { const dd = Math.abs(custX(c) - tx); if (dd < bd) { bd = dd; best = c; } }
+  if (best) { tx = custX(best) + (tx - custX(best))*.3; ty = HEADY + rnd(-12, 12); }
+  G.flying.push({ ...d, x0:P.x, y0:P.y, tx, ty, t:0, dur:.36, spin:rnd(8,14)*(vx<0?-1:1) });
+  SFX.whoosh();
+}
+cv.addEventListener('pointerup', endPtr);
+cv.addEventListener('pointercancel', endPtr);
+
+function dropBack(d, x, y){
+  // 拖到工作台上 = 正常使用
+  if (inR(R.board, x, y)) {
+    if (d.kind === 'bowl' && !G.bowl) { G.bowl = d.bowl || newBowl(); return; }
+    if (['beef','tendon','egg','veg','chili','scallion','thin','wide'].includes(d.kind)) { tap(d.kind); return; }
+    if (d.kind === 'pot' && d.pot) { G.pots[G.pots[0].s==='empty'?0:1] = d.pot; tap(G.pots[0]===d.pot?'pot0':'pot1'); return; }
+  }
+  // 放回原位
+  if (d.kind === 'bowl' && d.bowl && !G.bowl) G.bowl = d.bowl;
+  if (d.kind === 'pot' && d.pot) { const i = G.pots[0].s==='empty' ? 0 : 1; if (G.pots[i].s === 'empty') G.pots[i] = d.pot; }
+}
+
+function toast(t){ G.toast = { txt:t, t:1.6 }; }
+function tap(st, x, y){
+  if (!st) return;
+  if (st === 'pause') { pause(); return; }
+  if (st.startsWith('cust')) {
+    const c = G.custs[+st[4]]; if (!c) return;
+    if (c.state === 'wait') { takeOrder(c); SFX.tap(); return; }
+    if (c.state === 'order') {
+      if (G.bowl && (G.bowl.noodle || G.bowl.level > 0.05)) serve(c);
+      else { G.sel = c.slot; SFX.tap(); }
+    }
+    return;
+  }
+  if (st === 'slacker') { pokeSlacker(); return; }
+  if (st === 'rack') { if (G.bowl) toast('工作台上已經有碗了'); else { G.bowl = newBowl(); SFX.tap(); } return; }
+  if (st === 'trash') { if (G.bowl) { G.bowl = null; noise(.15,.15,800); } else toast('沒有東西可以倒'); return; }
+  if (st === 'thin' || st === 'wide') {
+    const i = G.pots.findIndex(p => p.s === 'empty');
+    if (i < 0) { toast('兩個鍋子都在煮了'); return; }
+    G.pots[i] = { s:'cook', type:st, t:0, dinged:false }; noise(.3,.12,400); return;
+  }
+  if (st === 'pot0' || st === 'pot1') {
+    const p = G.pots[+st[3]];
+    if (p.s === 'empty') { toast('先點細麵或寬麵下鍋'); return; }
+    if (!G.bowl) { toast('先點碗架拿碗'); return; }
+    if (G.bowl.noodle) { toast('碗裡已經有麵了'); return; }
+    G.bowl.noodle = { type:p.type, done: p.t < 4.5 ? 'raw' : p.t < 10 ? 'ok' : 'mushy' };
+    G.pots[+st[3]] = { s:'empty' }; SFX.tap(); return;
+  }
+  if (st === 'board') { if (!G.bowl) toast('點碗架拿碗'); return; }
+  if (['beef','tendon','egg','veg'].includes(st)) {
+    if (!G.bowl) { toast('先點碗架拿碗'); return; }
+    if (G.bowl.tops.has(st)) G.bowl.tops.delete(st); else G.bowl.tops.add(st); SFX.tap(); return;
+  }
+  if (st === 'chili') { if (!G.bowl) { toast('先點碗架拿碗'); return; } G.bowl.spice = (G.bowl.spice + 1) % 3; SFX.tap(); return; }
+  if (st === 'scallion') { if (!G.bowl) { toast('先點碗架拿碗'); return; } G.bowl.scallion = !G.bowl.scallion; SFX.tap(); return; }
+}
+function startPour(st){ if (!G.bowl) { toast('先點碗架拿碗'); return; } G.pour = { type:st }; }
+function takeOrder(c){
+  c.order = makeOrder(); c.state = 'order';
+  c.patMax = c.pat = Math.max(42, (c.rude ? 62 : 80) - diff()*10);
+  say(c, '我要' + c.order.dish.name + '！', 2);
+  if (G.sel < 0 || !G.custs[G.sel] || G.custs[G.sel].state !== 'order') G.sel = c.slot;
+}
+
+// ===== 阿廢 =====
+const EXCUSES = ['等我這局打完','我在休息耶','老闆又沒在看','腰好痛…','五分鐘就好','你先做嘛'];
+function slSay(t){ G.sl.say = t; G.sl.sayT = 2; }
+function pokeSlacker(){
+  const s = G.sl;
+  if (s.work > 0) { slSay(pick(['在做了啦！','不要催啦'])); return; }
+  if (Math.random() < .45) { slSay(pick(EXCUSES)); SFX.bad(); return; }
+  s.work = 10; s.act = .5; G.wakes++; slSay('好啦…'); SFX.tap();
+}
+function hitSlacker(d){
+  const s = G.sl; s.work = Math.max(s.work, 20); s.act = .4; s.splat = 3; s.splatKind = d.kind; G.wakes++;
+  slSay(pick(['好啦好啦我做！','痛！我起來了啦','你很過分欸！'])); SFX.splat();
+}
+function slackerWork(){
+  const waiting = G.custs.find(c => c && c.state === 'wait');
+  if (waiting) { takeOrder(waiting); slSay('來了來了～'); return; }
+  const i = G.pots.findIndex(p => p.s === 'empty');
+  if (i >= 0) {
+    const need = G.custs.filter(c => c && c.state === 'order').map(c => c.order.noodle);
+    for (const p of G.pots) if (p.s === 'cook') { const j = need.indexOf(p.type); if (j >= 0) need.splice(j,1); }
+    if (need.length) { G.pots[i] = { s:'cook', type:need[0], t:0, dinged:false }; slSay('麵下好了'); noise(.3,.12,400); }
+  }
+}
+
+// ===== 丟中 =====
+function land(f){
+  const tx = f.tx, ty = f.ty;
+  let hit = null;
+  for (const c of G.custs) if (c && c.state !== 'leave' && Math.abs(custX(c) - tx) < 52 && Math.abs(ty - HEADY) < 70) hit = c;
+  const heavy = f.kind === 'pot' || f.kind === 'bowl';
+  if (heavy) SFX.clang(); SFX.splat(); G.shake = heavy ? .25 : .12;
+  splash(tx, ty, f);
+  if (!hit) { G.stains.push({ x:tx, y:ty, col:stainCol(f), r:rnd(14,22), t:0 }); return; }
+  hit.splats.push(f.kind === 'bowl' && f.bowl ? { kind:'bowl', soup:f.bowl.soup, noodle:!!f.bowl.noodle } : { kind:f.kind, soup:f.soup || (f.pot ? 'water' : null) });
+  if (hit.rude) {
+    G.hitRude++; say(hit, pick(['你給我記住！','我要上網留負評！','哇啊啊燙燙燙！']), 2);
+    G.fx.push({ k:'txt', x:tx, y:ty-50, txt:'爽！', col:'#d9412b', big:true, t:0 });
+    for (const c of G.custs) if (c && c !== hit && c.state !== 'leave') { c.pat = Math.min(c.patMax, c.pat + 12); say(c, pick(['好球！','幹得好！','👏👏👏']), 1.6); }
+    SFX.cheer(); leave(hit, -2); hit.leaveDelay = 1.8;
+  } else {
+    G.hitNormal++; G.ratings.push(1);
+    say(hit, pick(['你在幹嘛！！','我只是來吃麵的…','我要報警！','這是我的新衣服欸！']), 2.2);
+    G.fx.push({ k:'stars', x:tx, y:HEADY-60, n:1, t:0 });
+    for (const c of G.custs) if (c && c !== hit && c.state !== 'leave') { c.pat -= 6; say(c, pick(['蛤？？','好可怕…','這家店怎麼了']), 1.6); }
+    leave(hit, -2); hit.leaveDelay = 1.8;
+  }
+}
+function stainCol(f){
+  if (f.kind === 'chili') return '#c4261a';
+  if (f.kind === 'ladle') return f.soup === 'red' ? '#8a3b12' : '#d6b25e';
+  if (f.kind === 'bowl' && f.bowl && f.bowl.soup) return f.bowl.soup === 'red' ? '#8a3b12' : '#d6b25e';
+  if (f.kind === 'egg') return '#e8b23a';
+  if (f.kind === 'veg' || f.kind === 'scallion') return '#4c9a3a';
+  return '#a77a4a';
+}
+function splash(x, y, f){
+  const col = stainCol(f);
+  for (let i = 0; i < 16; i++) { const a = rnd(0, Math.PI*2), v = rnd(60, 220); G.fx.push({ k:'drop', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 80, col, r:rnd(2,5), t:0 }); }
+  if (f.kind === 'thin' || f.kind === 'wide' || f.kind === 'pot' || (f.kind === 'bowl' && f.bowl && f.bowl.noodle))
+    for (let i = 0; i < 6; i++) G.fx.push({ k:'strand', x, y, vx:rnd(-150,150), vy:rnd(-200,-40), rot:rnd(0,6), t:0, wide:f.kind==='wide' });
+}
+
+// ===== 更新 =====
+function update(dt){
+  G.t += dt;
+  if (G.t >= G.dur) { finish(); return; }
+  if (G.shake > 0) G.shake -= dt;
+  if (G.toast && (G.toast.t -= dt) <= 0) G.toast = null;
+  // 生客人
+  G.spawnT -= dt;
+  if (G.spawnT <= 0 && G.t < G.dur - 12) {
+    const free = [0,1,2].filter(i => !G.custs[i]);
+    if (free.length) spawn(pick(free));
+    G.spawnT = Math.max(6.5, 15 - G.t/22) * rnd(.8, 1.2);
+  }
+  for (const c of G.custs) {
+    if (!c) continue;
+    if (c.sayT > 0) c.sayT -= dt;
+    if (c.state === 'arrive') { c.ax *= Math.pow(.002, dt); if (Math.abs(c.ax) < 2) { c.ax = 0; c.state = 'wait'; say(c, pick(WAIT_LINES), 1.8); } continue; }
+    if (c.state === 'leave') {
+      if (c.leaveDelay > 0) { c.leaveDelay -= dt; continue; }
+      c.leaveT += dt; c.ax += (c.slot === 0 ? -1 : 1) * dt * 320;
+      if (Math.abs(c.ax) > 260) G.custs[c.slot] = null;
+      continue;
+    }
+    c.pat -= dt * (c.rude ? 1.3 : 1);
+    if (c.rude && (c.nextRude -= dt) <= 0) { say(c, pick(RUDE_LINES), 2); c.nextRude = rnd(5,9); }
+    if (c.pat <= 0) { G.ratings.push(1); G.left++; say(c, c.rude ? '爛店！' : '等太久了，不吃了', 2); G.fx.push({ k:'stars', x:custX(c), y:HEADY-60, n:1, t:0 }); SFX.bad(); leave(c, -1); c.leaveDelay = .8; }
+  }
+  if (G.sel >= 0 && (!G.custs[G.sel] || G.custs[G.sel].state !== 'order')) {
+    G.sel = -1; let best = 1e9;
+    for (const c of G.custs) if (c && c.state === 'order' && c.pat < best) { best = c.pat; G.sel = c.slot; }
+  } else if (G.sel < 0) { for (const c of G.custs) if (c && c.state === 'order') { G.sel = c.slot; break; } }
+  // 鍋子
+  for (const p of G.pots) if (p.s === 'cook') { p.t += dt; if (!p.dinged && p.t >= 4.5) { p.dinged = true; SFX.ding(); } }
+  // 倒湯
+  if (G.pour && G.bowl) {
+    const b = G.bowl; b.level += dt * .42;
+    if (!b.soup) b.soup = G.pour.type; else if (b.soup !== G.pour.type && b.soup !== 'mix') b.soup = 'mix';
+    if (b.level > 1) { b.level = 1; if (!b.spill) { b.spill = true; toast('湯滿出來了！'); } }
+    if (Math.random() < dt*8) SFX.pour();
+  }
+  // 阿廢
+  const s = G.sl;
+  if (s.sayT > 0) s.sayT -= dt;
+  if (s.splat > 0) s.splat -= dt;
+  if (s.work > 0) { s.work -= dt; s.act -= dt; if (s.act <= 0) { s.act = 1.6; slackerWork(); } if (s.work <= 0) slSay(pick(['我休息一下','手好痠','換你了'])); }
+  else if (s.sayT <= 0 && Math.random() < dt*.05) slSay(pick(['哈哈哈這影片','手遊抽到SSR了！','好無聊喔','…zzz']));
+  // 飛行物
+  for (const f of G.flying) { f.t += dt; if (f.t >= f.dur && !f.done) { f.done = true; land(f); } }
+  G.flying = G.flying.filter(f => !f.done);
+  // 特效
+  for (const f of G.fx) { f.t += dt; if (f.k === 'drop' || f.k === 'strand') { f.vy += 600*dt; f.x += f.vx*dt; f.y += f.vy*dt; } }
+  G.fx = G.fx.filter(f => f.t < (f.k === 'drop' || f.k === 'strand' ? .9 : 1.4));
+  for (const st of G.stains) st.t += dt;
+  G.stains = G.stains.filter(st => st.t < 20);
+}
+
+// ===== 繪圖工具 =====
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function txt(t, x, y, size, col='#2a1a12', align='center', weight=900, font=FONT){ ctx.font = `${weight} ${size}px ${font}`; ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); }
+function outlineTxt(t, x, y, size, col, font=DISP){ ctx.font = `400 ${size}px ${font}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth = 5; ctx.strokeStyle = '#2a1a12'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
+function station(r, label, active, hot){
+  ctx.save();
+  rr(r.x, r.y, r.w, r.h, 12); ctx.fillStyle = hot ? '#fff1b8' : active ? '#ffe39a' : '#f7ead0'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#2a1a12'; ctx.stroke();
+  if (label) txt(label, r.x + r.w/2, r.y + r.h - 11, 13);
+  ctx.restore();
+}
+const SOUPC = { red:'#9a4416', clear:'#e2c172', mix:'#7d6a3a', water:'#cfe6f0' };
+
+function drawNoodles(x, y, w, type, col='#f1d98a'){
+  ctx.strokeStyle = col; ctx.lineWidth = type === 'wide' ? 4.5 : 2; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { ctx.beginPath(); const yy = y - 6 + i*2.6; ctx.moveTo(x - w*.42, yy); for (let k = 0; k <= 8; k++) ctx.lineTo(x - w*.42 + k*w*.105, yy + Math.sin(k*1.7 + i)*3); ctx.stroke(); }
+}
+function drawTop(kind, x, y, s=1){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (kind === 'beef') { ctx.fillStyle = '#7a3a1c'; rr(-11,-7,22,14,5); ctx.fill(); ctx.strokeStyle = '#b8724a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-8,-2); ctx.lineTo(8,1); ctx.stroke(); }
+  else if (kind === 'tendon') { ctx.fillStyle = '#e9d7b0'; ctx.strokeStyle = '#b08a5a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0,0,11,7,.3,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff8e6'; ctx.beginPath(); ctx.ellipse(-3,-2,4,2,.3,0,7); ctx.fill(); }
+  else if (kind === 'egg') { ctx.fillStyle = '#9b6232'; ctx.beginPath(); ctx.ellipse(0,0,10,8,0,0,7); ctx.fill(); ctx.fillStyle = '#f0a823'; ctx.beginPath(); ctx.arc(0,0,4.5,0,7); ctx.fill(); }
+  else if (kind === 'veg') { ctx.fillStyle = '#4aa13c'; ctx.beginPath(); ctx.ellipse(-3,0,9,5,-.4,0,7); ctx.fill(); ctx.fillStyle = '#d9f0b8'; ctx.beginPath(); ctx.ellipse(5,2,6,3,-.4,0,7); ctx.fill(); }
+  ctx.restore();
+}
+function drawBowl(x, y, s, b, gauge){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // 碗身
+  ctx.fillStyle = '#fbfbf6'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-48,-6); ctx.quadraticCurveTo(-44,34,0,36); ctx.quadraticCurveTo(44,34,48,-6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#2f6fb3'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-40,14); ctx.quadraticCurveTo(0,22,40,14); ctx.stroke();
+  ctx.fillStyle = '#e8e2d3'; ctx.beginPath(); ctx.ellipse(0,-6,48,15,0,0,7); ctx.fill(); ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3; ctx.stroke();
+  if (b) {
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0,-6,45,13,0,0,7); ctx.clip();
+    if (b.soup && b.level > 0) { ctx.globalAlpha = Math.min(1, .35 + b.level); ctx.fillStyle = SOUPC[b.soup]; ctx.beginPath(); ctx.ellipse(0,-6 + (1-b.level)*6, 45*(.6+.4*b.level), 13*(.6+.4*b.level), 0,0,7); ctx.fill(); ctx.globalAlpha = 1; }
+    if (b.noodle) drawNoodles(0, -6, 70, b.noodle.type, b.noodle.done === 'raw' ? '#fff3c8' : b.noodle.done === 'mushy' ? '#d8c58c' : '#f1d98a');
+    const tops = [...b.tops]; tops.forEach((t, i) => drawTop(t, -22 + i*15, -8 + (i%2)*4, .9));
+    if (b.spice) { ctx.fillStyle = '#d0261a'; for (let i = 0; i < b.spice*7; i++) { ctx.beginPath(); ctx.arc(Math.sin(i*2.3)*32, -6 + Math.cos(i*1.7)*8, 2.2, 0, 7); ctx.fill(); } }
+    if (b.scallion) { ctx.fillStyle = '#3d9b32'; for (let i = 0; i < 12; i++) { ctx.fillRect(Math.sin(i*3.1)*30 - 1.5, -7 + Math.cos(i*2.2)*7, 3.5, 3.5); } }
+    ctx.restore();
+    if (b.spill) { ctx.fillStyle = SOUPC[b.soup] || '#999'; ctx.beginPath(); ctx.ellipse(-30,30,9,4,0,0,7); ctx.ellipse(34,28,7,3,0,0,7); ctx.fill(); }
+  }
+  ctx.restore();
+  if (gauge && b) {
+    const gx = x + 60, gy = y - 34, gh = 70;
+    rr(gx, gy, 12, gh, 6); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#2a1a12'; ctx.stroke();
+    if (b.level > 0) { ctx.save(); rr(gx, gy, 12, gh, 6); ctx.clip(); ctx.fillStyle = SOUPC[b.soup] || '#999'; ctx.fillRect(gx, gy + gh*(1-b.level), 12, gh*b.level); ctx.restore(); }
+    ctx.setLineDash([4,3]); ctx.strokeStyle = '#d9412b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx-4, gy + gh*.4); ctx.lineTo(gx+16, gy + gh*.4); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function drawPotShape(x, y, w, col, fill){
+  ctx.fillStyle = '#5b5f66'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3;
+  rr(x - w/2, y, w, w*.62, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#3c3f44'; ctx.fillRect(x - w/2 - 8, y + 8, 8, 6); ctx.fillRect(x + w/2, y + 8, 8, 6);
+  ctx.fillStyle = fill || '#2c3036'; ctx.beginPath(); ctx.ellipse(x, y, w/2, w*.16, 0, 0, 7); ctx.fill(); ctx.stroke();
+}
+function drawItem(kind, x, y, s=1, rot=0, extra){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  switch (kind) {
+    case 'bowl': drawBowl(0, 0, .7, extra && extra.bowl); break;
+    case 'thin': case 'wide': ctx.save(); ctx.translate(0,4); drawNoodles(0, 0, 44, kind, '#f6e7b0'); ctx.restore(); ctx.fillStyle = '#d9412b'; ctx.fillRect(-3,-6,6,18); break;
+    case 'beef': case 'tendon': case 'egg': case 'veg': drawTop(kind, 0, 0, 1.6); break;
+    case 'chili': ctx.fillStyle = '#c4261a'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; rr(-11,-14,22,30,6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#2a1a12'; ctx.fillRect(-5,-22,10,9); ctx.fillStyle = '#fff'; ctx.fillRect(-7,-4,14,8); break;
+    case 'scallion': ctx.fillStyle = '#e9f3d2'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0,4,20,10,0,0,7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#3d9b32'; for (let i = 0; i < 12; i++) ctx.fillRect(Math.sin(i*2.1)*12-2, Math.cos(i*1.3)*4, 4, 4); break;
+    case 'pot': drawPotShape(0, -10, 60, null, extra && extra.pot && extra.pot.s === 'cook' ? '#cfe6f0' : null); if (extra && extra.pot && extra.pot.s === 'cook') drawNoodles(0, -10, 40, extra.pot.type); break;
+    case 'ladle': ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(10,-4); ctx.lineTo(34,-30); ctx.stroke(); ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.arc(0,0,14,0,Math.PI); ctx.closePath(); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = SOUPC[extra && extra.soup || 'red']; ctx.beginPath(); ctx.ellipse(0,0,13,4,0,0,7); ctx.fill(); break;
+    case 'trash': ctx.fillStyle = '#f2d43c'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-18,6); ctx.quadraticCurveTo(-8,-20,0,-4); ctx.quadraticCurveTo(8,-20,18,6); ctx.quadraticCurveTo(0,0,-18,6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#6b4a2a'; ctx.fillRect(-2,-8,4,6); break;
+  }
+  ctx.restore();
+}
+
+// ===== 客人繪圖 =====
+function drawCustomer(c){
+  const x = custX(c), L = c.look, y = HEADY + Math.sin(performance.now()/500 + c.bob)*1.5;
+  const ratio = c.order ? c.pat/c.patMax : c.pat/18, hit = c.splats.length > 0;
+  // 身體
+  ctx.fillStyle = c.rude ? '#222' : L.shirt; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3;
+  rr(x - 44, y + 30, 88, 90, 26); ctx.fill(); ctx.stroke();
+  if (c.rude) { ctx.strokeStyle = '#e6c23a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y + 32, 18, .3, Math.PI - .3); ctx.stroke(); }
+  // 頭
+  const skin = hit && c.splats.some(s => s.kind === 'chili') ? '#ff8a6a' : (c.rude && ratio < .4 ? '#f2a083' : L.skin);
+  ctx.fillStyle = skin; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 36, 0, 7); ctx.fill(); ctx.stroke();
+  // 頭髮
+  ctx.fillStyle = L.hair;
+  if (L.style === 0) { ctx.beginPath(); ctx.arc(x, y - 6, 37, Math.PI*1.05, Math.PI*1.95); ctx.closePath(); ctx.fill(); }
+  else if (L.style === 1) { ctx.beginPath(); ctx.arc(x, y - 4, 38, Math.PI, 0); ctx.lineTo(x + 38, y + 24); ctx.lineTo(x + 28, y + 24); ctx.lineTo(x + 28, y - 8); ctx.lineTo(x - 28, y - 8); ctx.lineTo(x - 28, y + 24); ctx.lineTo(x - 38, y + 24); ctx.closePath(); ctx.fill(); }
+  else if (L.style === 2) { ctx.beginPath(); ctx.arc(x, y - 6, 37, Math.PI*1.05, Math.PI*1.95); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - 44, 14, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = L.shirt; ctx.beginPath(); ctx.arc(x, y - 10, 36, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.fillRect(x, y - 14, 50, 8); ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2; ctx.stroke(); }
+  // 臉
+  ctx.fillStyle = '#2a1a12'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  const angry = hit || ratio < .3 || (c.state === 'leave' && c.mood < 0);
+  if (c.rude) { ctx.fillStyle = '#111'; rr(x - 28, y - 6, 24, 13, 5); ctx.fill(); rr(x + 4, y - 6, 24, 13, 5); ctx.fill(); ctx.fillRect(x - 6, y - 3, 12, 3); }
+  else if (hit) { ctx.lineWidth = 3; for (const sx of [-12, 12]) { ctx.beginPath(); ctx.moveTo(x+sx-5,y-5); ctx.lineTo(x+sx+5,y+3); ctx.moveTo(x+sx+5,y-5); ctx.lineTo(x+sx-5,y+3); ctx.stroke(); } }
+  else { ctx.beginPath(); ctx.arc(x - 12, y - 2, 3.5, 0, 7); ctx.arc(x + 12, y - 2, 3.5, 0, 7); ctx.fill(); if (L.glasses) { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x-12,y-2,9,0,7); ctx.moveTo(x+21,y-2); ctx.arc(x+12,y-2,9,0,7); ctx.moveTo(x-3,y-2); ctx.lineTo(x+3,y-2); ctx.stroke(); } }
+  if (angry && !hit) { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x-20,y-14); ctx.lineTo(x-6,y-9); ctx.moveTo(x+20,y-14); ctx.lineTo(x+6,y-9); ctx.stroke(); }
+  ctx.lineWidth = 3; ctx.beginPath();
+  if (hit) { ctx.fillStyle = '#5a1a12'; ctx.ellipse(x, y + 17, 9, 11, 0, 0, 7); ctx.fill(); }
+  else if (c.state === 'leave' && c.mood > 0) { ctx.arc(x, y + 10, 11, .15, Math.PI - .15); ctx.stroke(); }
+  else if (angry) { ctx.arc(x, y + 22, 10, Math.PI + .3, -.3); ctx.stroke(); }
+  else if (ratio > .55) { ctx.arc(x, y + 10, 9, .25, Math.PI - .25); ctx.stroke(); }
+  else { ctx.moveTo(x - 8, y + 16); ctx.lineTo(x + 8, y + 16); ctx.stroke(); }
+  if (angry) { ctx.strokeStyle = '#d9412b'; ctx.lineWidth = 3; const ax = x + 24, ay = y - 30; ctx.beginPath(); ctx.moveTo(ax-6,ay-2); ctx.quadraticCurveTo(ax,ay,ax-2,ay-8); ctx.moveTo(ax+2,ay-8); ctx.quadraticCurveTo(ax,ay,ax+8,ay-2); ctx.moveTo(ax+8,ay+2); ctx.quadraticCurveTo(ax,ay,ax+2,ay+8); ctx.stroke(); }
+  // 身上被丟的東西
+  for (let i = 0; i < c.splats.length; i++) drawSplat(c.splats[i], x, y, i);
+}
+function drawSplat(s, x, y, i){
+  ctx.save();
+  const soup = s.soup ? SOUPC[s.soup] : null;
+  if (soup) { ctx.fillStyle = soup; ctx.globalAlpha = .85; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(x - 22 + k*11, y + 6 + (k%2)*10, 4, 12 + (k%3)*6, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  switch (s.kind) {
+    case 'bowl': // 碗倒扣在頭上
+      ctx.translate(x, y - 34); ctx.rotate(Math.PI + .15);
+      ctx.fillStyle = '#fbfbf6'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-40,-4); ctx.quadraticCurveTo(-36,26,0,28); ctx.quadraticCurveTo(36,26,40,-4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#2f6fb3'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-32,10); ctx.quadraticCurveTo(0,17,32,10); ctx.stroke();
+      ctx.setTransform(1,0,0,1,0,0); applyView();
+      if (s.noodle) drapeNoodles(x, y, '#f1d98a', false);
+      break;
+    case 'pot': // 鍋子當安全帽
+      ctx.translate(x, y - 40); ctx.rotate(.2); ctx.fillStyle = '#5b5f66'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3;
+      rr(-38, -20, 76, 34, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#3c3f44'; ctx.fillRect(38, -10, 14, 6); ctx.fillRect(-52, -10, 14, 6);
+      ctx.setTransform(1,0,0,1,0,0); applyView();
+      drapeNoodles(x, y, '#f1d98a', false); steam(x, y - 64);
+      break;
+    case 'thin': case 'wide': drapeNoodles(x, y, '#f6e7b0', s.kind === 'wide'); break;
+    case 'beef': case 'tendon': case 'veg': drawTop(s.kind, x - 10 + (i%3)*10, y - 18, 2); break;
+    case 'egg': ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + 8, y - 12, 18, 13, .3, 0, 7); ctx.fill(); ctx.fillStyle = '#f0a823'; ctx.beginPath(); ctx.arc(x + 8, y - 12, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#f0a823'; ctx.fillRect(x + 6, y - 6, 4, 20); break;
+    case 'chili': ctx.fillStyle = '#c4261a'; ctx.globalAlpha = .7; ctx.beginPath(); ctx.ellipse(x, y + 4, 30, 22, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.ellipse(x - 14, y + 12, 3, 8, 0, 0, 7); ctx.ellipse(x + 14, y + 12, 3, 8, 0, 0, 7); ctx.fill(); break;
+    case 'scallion': ctx.fillStyle = '#3d9b32'; for (let k = 0; k < 26; k++) ctx.fillRect(x + Math.sin(k*2.7)*30 - 2, y + Math.cos(k*1.9)*28 - 2, 4.5, 4.5); break;
+    case 'ladle': break;
+    case 'trash': drawItem('trash', x - 6, y - 36, 1.3, -.3); break;
+  }
+  ctx.restore();
+}
+function drapeNoodles(x, y, col, wide){
+  ctx.strokeStyle = col; ctx.lineWidth = wide ? 5 : 2.5; ctx.lineCap = 'round';
+  for (let k = 0; k < 9; k++) { const sx = x - 32 + k*8; ctx.beginPath(); ctx.moveTo(sx, y - 30 + Math.abs(k-4)*3); ctx.bezierCurveTo(sx + 6, y - 5, sx - 6, y + 15, sx + Math.sin(k)*4, y + 30 + (k%3)*10); ctx.stroke(); }
+}
+function steam(x, y){
+  ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 3; const t = performance.now()/400;
+  for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x + k*14, y); ctx.bezierCurveTo(x + k*14 + 8*Math.sin(t+k), y - 10, x + k*14 - 8*Math.sin(t+k), y - 20, x + k*14, y - 30); ctx.stroke(); }
+}
+function bubble(x, y, t, w, col='#fff'){
+  ctx.font = `900 13px ${FONT}`; const tw = Math.max(w||0, ctx.measureText(t).width + 18);
+  const bx = Math.max(4, Math.min(W - 4 - tw, x - tw/2));
+  rr(bx, y - 13, tw, 26, 12); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 6, y + 12); ctx.lineTo(x, y + 21); ctx.lineTo(x + 6, y + 12); ctx.fillStyle = col; ctx.fill();
+  txt(t, bx + tw/2, y, 13);
+}
+
+// ===== 主繪圖 =====
+function applyView(){
+  let sx = 0, sy = 0; if (G && G.shake > 0) { sx = rnd(-4,4)*G.shake*4; sy = rnd(-4,4)*G.shake*4; }
+  ctx.setTransform(dpr*scale, 0, 0, dpr*scale, dpr*(offX + sx*scale), dpr*(offY + sy*scale));
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = '#3b2417'; ctx.fillRect(0,0,cv.width,cv.height);
+  applyView();
+  ctx.save(); rr(0,0,W,H,0); ctx.clip();
+  // 店內牆
+  const g = ctx.createLinearGradient(0,44,0,COUNTER_Y); g.addColorStop(0,'#f4dcb0'); g.addColorStop(1,'#e8c48c'); ctx.fillStyle = g; ctx.fillRect(0,44,W,COUNTER_Y-44);
+  // 牆上菜單和燈籠
+  ctx.fillStyle = '#5a3a22'; rr(118, 52, 164, 34, 6); ctx.fill(); txt('紅燒・清燉・陽春・乾拌', 200, 69, 12, '#ffe7b0', 'center', 700);
+  for (const lx of [40, 360]) { ctx.fillStyle = '#d9412b'; ctx.beginPath(); ctx.ellipse(lx, 72, 16, 20, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#2a1a12'; ctx.fillRect(lx-8, 50, 16, 4); ctx.fillRect(lx-8, 90, 16, 4); txt('麵', lx, 72, 14, '#ffe08a'); }
+  for (const st of G.stains) if (st.y < COUNTER_Y) { ctx.globalAlpha = Math.max(0, 1 - st.t/20)*.8; ctx.fillStyle = st.col; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 7); ctx.fill(); ctx.fillRect(st.x - 3, st.y, 6, st.r*1.8); ctx.globalAlpha = 1; }
+  // 客人
+  for (const c of G.custs) if (c) drawCustomer(c);
+  // 櫃台
+  ctx.fillStyle = '#a66a38'; ctx.fillRect(0, COUNTER_Y, W, 44); ctx.fillStyle = '#c98a4f'; ctx.fillRect(0, COUNTER_Y, W, 9);
+  ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, COUNTER_Y); ctx.lineTo(W, COUNTER_Y); ctx.moveTo(0, COUNTER_Y+44); ctx.lineTo(W, COUNTER_Y+44); ctx.stroke();
+  for (const st of G.stains) if (st.y >= COUNTER_Y) { ctx.globalAlpha = Math.max(0, 1 - st.t/20)*.8; ctx.fillStyle = st.col; ctx.beginPath(); ctx.ellipse(st.x, COUNTER_Y + 14, st.r*1.4, 6, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  // 客人耐心和泡泡
+  for (const c of G.custs) {
+    if (!c || c.state === 'arrive') continue;
+    const x = custX(c);
+    if (c.state !== 'leave') {
+      const r = Math.max(0, c.pat / c.patMax);
+      rr(x - 38, COUNTER_Y + 26, 76, 10, 5); ctx.fillStyle = '#2a1a12'; ctx.fill();
+      rr(x - 36, COUNTER_Y + 28, 72*r, 6, 3); ctx.fillStyle = r > .5 ? '#5cc85c' : r > .25 ? '#ffc93c' : '#e0412b'; ctx.fill();
+      if (c.state === 'order') { txt(c.order.dish.short, x, COUNTER_Y + 15, 12, '#fff'); if (G.sel === c.slot) { ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; rr(x - 54, 100, 108, COUNTER_Y - 96, 14); ctx.stroke(); } }
+      if (c.state === 'wait') txt('點我點餐', x, COUNTER_Y + 15, 12, '#ffe08a');
+    }
+  }
+  for (const c of G.custs) if (c && c.sayT > 0) bubble(custX(c), HEADY - 62, c.say, 0, c.rude && c.state !== 'leave' ? '#ffd6cc' : '#fff');
+  // 廚房地板
+  ctx.fillStyle = '#d8d2c4'; ctx.fillRect(0, COUNTER_Y + 44, W, H - COUNTER_Y - 44);
+  ctx.strokeStyle = '#c6bfae'; ctx.lineWidth = 1; for (let yy = COUNTER_Y + 60; yy < H; yy += 24) { ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke(); }
+  drawTicket(); drawSlacker(); drawKitchen();
+  // 正在拖的東西
+  const P = G.ptr;
+  if (P && P.drag) {
+    ctx.globalAlpha = .9; drawItem(P.drag.kind, P.x, P.y - 20, 1.1, 0, P.drag); ctx.globalAlpha = 1;
+    if (P.y > COUNTER_Y + 40) { txt('↑ 往客人甩出去！', W/2, COUNTER_Y + 58, 14, '#d9412b'); }
+  }
+  // 飛行物
+  for (const f of G.flying) {
+    const p = Math.min(1, f.t / f.dur), x = f.x0 + (f.tx - f.x0)*p, y = f.y0 + (f.ty - f.y0)*p - Math.sin(p*Math.PI)*90;
+    drawItem(f.kind, x, y, 1.2 - p*.4, f.spin*f.t, f);
+  }
+  // 特效
+  for (const f of G.fx) {
+    if (f.k === 'drop') { ctx.fillStyle = f.col; ctx.globalAlpha = 1 - f.t/.9; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    else if (f.k === 'strand') { ctx.save(); ctx.globalAlpha = 1 - f.t/.9; ctx.translate(f.x, f.y); ctx.rotate(f.rot + f.t*8); ctx.strokeStyle = '#f1d98a'; ctx.lineWidth = f.wide ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-14,0); ctx.quadraticCurveTo(0,-10,14,0); ctx.stroke(); ctx.restore(); }
+    else if (f.k === 'txt') { ctx.globalAlpha = Math.min(1, 2.5 - f.t*1.8); if (f.big) outlineTxt(f.txt, f.x, f.y - f.t*30, 34 + f.t*10, '#ffc93c'); else txt(f.txt, f.x, f.y - f.t*30, 18, f.col); ctx.globalAlpha = 1; }
+    else if (f.k === 'stars') { ctx.globalAlpha = Math.min(1, 2.5 - f.t*1.8); for (let i = 0; i < 5; i++) txt('★', f.x - 32 + i*16, f.y - f.t*20, 17, i < f.n ? '#ffb400' : '#bbb'); ctx.globalAlpha = 1; }
+  }
+  drawHUD();
+  ctx.restore();
+}
+function drawHUD(){
+  ctx.fillStyle = '#2a1a12'; ctx.fillRect(0, 0, W, 44);
+  const mins = 11*60 + Math.floor(G.t / G.dur * 180), hh = Math.floor(mins/60), mm = mins % 60;
+  txt(`🕐 ${hh}:${String(mm).padStart(2,'0')}`, 12, 22, 16, '#ffe7b0', 'left');
+  txt(`$ ${G.money.toLocaleString()}`, 128, 22, 17, '#8fe07a', 'left');
+  const avg = G.ratings.length ? (G.ratings.reduce((a,b)=>a+b,0)/G.ratings.length).toFixed(1) : '—';
+  txt(`★ ${avg}`, 236, 22, 17, '#ffc93c', 'left');
+  rr(R.pause.x, R.pause.y + 2, R.pause.w, R.pause.h - 4, 8); ctx.fillStyle = '#5a3a22'; ctx.fill(); txt('❚❚', R.pause.x + R.pause.w/2, 22, 14, '#fff');
+  // 進度條
+  ctx.fillStyle = '#5a3a22'; ctx.fillRect(0, 41, W, 3); ctx.fillStyle = '#ffc93c'; ctx.fillRect(0, 41, W*G.t/G.dur, 3);
+  if (G.t > G.dur - 15) outlineTxt('快打烊了！', W/2, 112, 26, '#ffc93c');
+}
+function drawTicket(){
+  const r = R.ticket, c = G.sel >= 0 ? G.custs[G.sel] : null;
+  ctx.save(); ctx.translate(r.x + 4, r.y + 2); ctx.rotate(-.01);
+  rr(0, 0, r.w - 4, r.h - 4, 6); ctx.fillStyle = '#fffdf3'; ctx.fill(); ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#d9412b'; ctx.fillRect(0, 0, 8, r.h - 4);
+  if (!c || !c.order) {
+    txt('點菜單', 20, 20, 14, '#d9412b', 'left'); txt(G.custs.some(x => x && x.state === 'wait') ? '點上面的客人幫他點餐' : '等客人上門…', 20, 46, 13, '#7a6a5a', 'left', 700);
+  } else {
+    const o = c.order;
+    txt(o.dish.name, 20, 18, 16, '#2a1a12', 'left');
+    if (c.rude) txt('奧客', r.w - 16, 18, 12, '#d9412b', 'right');
+    const parts = [o.noodle === 'thin' ? '細麵' : '寬麵', o.soup ? (o.soup === 'red' ? '紅燒湯' : '清燉湯') : '不要湯', SPICE[o.spice], o.scallion ? '加蔥' : '不要蔥'];
+    txt(parts.join('・'), 20, 40, 13, '#2a1a12', 'left', 700);
+    txt('料：' + [...o.tops].map(t => TOP_NAME[t]).join('、'), 20, 58, 13, '#7a4a2a', 'left', 700);
+  }
+  ctx.restore();
+}
+function drawSlacker(){
+  const r = R.slacker, s = G.sl, x = r.x + r.w/2, working = s.work > 0;
+  rr(r.x, r.y, r.w, r.h, 12); ctx.fillStyle = working ? '#d8f3c8' : '#efe3d0'; ctx.fill(); ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; ctx.stroke();
+  const y = r.y + (working ? 30 : 36);
+  // 凳子/身體
+  if (!working) { ctx.fillStyle = '#7a4a2a'; ctx.fillRect(x - 18, r.y + 62, 36, 6); }
+  ctx.fillStyle = '#f0f0f0'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; rr(x - 18, y + 12, 36, working ? 32 : 24, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(x + (working ? 0 : -4), y, 15, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2b1d16'; ctx.beginPath(); ctx.arc(x + (working ? 0 : -4), y - 4, 15.5, Math.PI*1.05, Math.PI*1.95); ctx.closePath(); ctx.fill();
+  if (working) { ctx.fillStyle = '#d9412b'; ctx.fillRect(x - 15, y - 9, 30, 5); ctx.fillStyle = '#2a1a12'; ctx.fillRect(x - 6, y, 3, 3); ctx.fillRect(x + 4, y, 3, 3); ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.ellipse(x + 16, y - 4, 2.5, 5, 0, 0, 7); ctx.fill(); }
+  else { ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 11, y + 2); ctx.lineTo(x - 6, y + 2); ctx.moveTo(x - 1, y + 2); ctx.lineTo(x + 4, y + 2); ctx.stroke(); ctx.fillStyle = '#222'; rr(x + 6, y + 6, 12, 18, 3); ctx.fill(); ctx.fillStyle = '#7fd0ff'; ctx.fillRect(x + 8, y + 8, 8, 13); }
+  if (s.splat > 0 && s.splatKind) drawSplat({ kind:s.splatKind === 'bowl' ? 'thin' : s.splatKind, soup: s.splatKind === 'ladle' ? 'red' : null }, x, y, 0);
+  txt(working ? `阿廢 ${Math.ceil(s.work)}s` : '阿廢', r.x + 6, r.y + 12, 11, working ? '#1d7a2f' : '#7a6a5a', 'left');
+  if (s.sayT > 0) { ctx.save(); ctx.font = `900 12px ${FONT}`; const tw = ctx.measureText(s.say).width + 14; rr(r.x + r.w - tw, r.y - 22, tw, 22, 10); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2; ctx.stroke(); txt(s.say, r.x + r.w - tw/2, r.y - 11, 12); ctx.restore(); }
+}
+function drawKitchen(){
+  const P = G.ptr, hot = k => P && P.st === k && !P.drag;
+  // 煮麵鍋
+  for (let i = 0; i < 2; i++) {
+    const r = R['pot' + i], p = G.pots[i], cx = r.x + r.w/2;
+    let label = '煮麵鍋', col = null;
+    if (p.s === 'cook') { label = p.t < 4.5 ? '煮麵中…' : p.t < 10 ? '好了！點我撈' : '煮爛了！'; col = p.t < 4.5 ? '#fff6c8' : p.t < 10 ? '#c9f2b8' : '#ffc2b5'; }
+    station(r, label, false, hot('pot' + i)); if (col) { ctx.save(); rr(r.x+3, r.y+3, r.w-6, r.h-6, 10); ctx.fillStyle = col; ctx.globalAlpha = .7; ctx.fill(); ctx.restore(); txt(label, cx, r.y + r.h - 11, 13, p.t >= 10 ? '#c4261a' : '#2a1a12'); }
+    // 火
+    ctx.fillStyle = '#ff7a2a'; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(cx + k*10 - 4, r.y + 84); ctx.lineTo(cx + k*10, r.y + 72 - (p.s==='cook'?Math.random()*6:0)); ctx.lineTo(cx + k*10 + 4, r.y + 84); ctx.fill(); }
+    drawPotShape(cx, r.y + 34, 66, null, p.s === 'cook' ? '#cfe6f0' : '#7d8a96');
+    if (p.s === 'cook') {
+      drawNoodles(cx, r.y + 34, 46, p.type, p.t > 10 ? '#d8c58c' : '#f6e7b0'); steam(cx, r.y + 22);
+      const pr = Math.min(1, p.t / 10); rr(r.x + 10, r.y + 8, r.w - 20, 7, 3); ctx.fillStyle = '#2a1a12'; ctx.fill();
+      ctx.fillStyle = p.t < 4.5 ? '#ffc93c' : p.t < 10 ? '#3bb34a' : '#e0412b'; ctx.fillRect(r.x + 11, r.y + 9, (r.w - 22)*pr, 5);
+      txt(p.type === 'thin' ? '細' : '寬', r.x + 14, r.y + 26, 12, '#5a3a22');
+    }
+  }
+  // 湯鍋
+  for (const k of ['red', 'clear']) {
+    const r = R[k], cx = r.x + r.w/2, pouring = G.pour && G.pour.type === k;
+    station(r, pouring ? '倒湯中…' : (k === 'red' ? '紅燒湯' : '清燉湯') + '（按住）', pouring, hot(k));
+    drawPotShape(cx, r.y + 34, 72, null, SOUPC[k]); steam(cx, r.y + 22);
+    drawTop('beef', cx - 14, r.y + 34, .6); if (k === 'clear') drawTop('tendon', cx + 12, r.y + 32, .6);
+    if (pouring && G.bowl) { ctx.strokeStyle = SOUPC[k]; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, r.y + 60); ctx.quadraticCurveTo(BOWL_X + 30, r.y + 70, BOWL_X + 10, BOWL_Y - 8); ctx.stroke(); }
+  }
+  // 麵
+  station(R.thin, '細麵', false, hot('thin')); ctx.save(); ctx.translate(R.thin.x + 54, R.thin.y + 24); drawNoodles(0, 0, 70, 'thin', '#f6e7b0'); ctx.restore();
+  station(R.wide, '寬麵', false, hot('wide')); ctx.save(); ctx.translate(R.wide.x + 54, R.wide.y + 24); drawNoodles(0, 0, 70, 'wide', '#f6e7b0'); ctx.restore();
+  // 碗架、垃圾桶
+  station(R.rack, '碗架', false, hot('rack')); for (let k = 0; k < 3; k++) drawBowl(R.rack.x + 54, R.rack.y + 30 - k*7, .42, null);
+  station(R.trash, '垃圾桶（倒掉）', false, hot('trash'));
+  ctx.fillStyle = '#6f7a84'; ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 2.5; rr(R.trash.x + 36, R.trash.y + 12, 36, 32, 4); ctx.fill(); ctx.stroke(); ctx.fillRect(R.trash.x + 32, R.trash.y + 8, 44, 6);
+  // 工作台
+  const B = R.board; rr(B.x, B.y, B.w, B.h, 14); ctx.fillStyle = '#c9925a'; ctx.fill(); ctx.strokeStyle = '#2a1a12'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = '#b07a44'; ctx.lineWidth = 1.5; for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(B.x + 6, B.y + k*27); ctx.lineTo(B.x + B.w - 6, B.y + k*27); ctx.stroke(); }
+  const dragBowl = P && P.drag && P.st === 'board';
+  if (G.bowl && !dragBowl) drawBowl(BOWL_X, BOWL_Y, 1, G.bowl, true);
+  else if (!dragBowl) { txt('工作台', B.x + B.w/2, B.y + 58, 15, '#5a3a22'); txt('點碗架拿碗', B.x + B.w/2, B.y + 82, 12, '#5a3a22', 'center', 700); }
+  // 配料
+  for (const k of ['beef','tendon','egg','veg','chili','scallion']) {
+    const r = R[k], on = G.bowl && (k === 'chili' ? G.bowl.spice > 0 : k === 'scallion' ? G.bowl.scallion : G.bowl.tops.has(k));
+    station(r, k === 'chili' ? (G.bowl ? SPICE[G.bowl.spice] : '辣油') : ITEM_NAME[k], on, hot(k));
+    drawItem(k, r.x + r.w/2, r.y + 30, k === 'chili' ? 1 : k === 'scallion' ? .9 : 1, 0);
+    if (on) { ctx.fillStyle = '#3bb34a'; ctx.beginPath(); ctx.arc(r.x + r.w - 9, r.y + 9, 7, 0, 7); ctx.fill(); txt('✓', r.x + r.w - 9, r.y + 9, 10, '#fff'); }
+  }
+  // 提示
+  const hint = G.toast ? G.toast.txt : hintText();
+  rr(8, 710, W - 16, 40, 12); ctx.fillStyle = G.toast ? '#d9412b' : '#2a1a12'; ctx.fill();
+  txt(hint, W/2, 730, 14, G.toast ? '#fff' : '#ffe7b0');
+}
+function hintText(){
+  const b = G.bowl, c = G.sel >= 0 ? G.custs[G.sel] : null, o = c && c.order;
+  if (G.custs.some(x => x && x.state === 'wait') && !o) return '點上面的客人幫他點餐';
+  if (!o) return G.served === 0 ? '東西都能拖起來往上甩，丟奧客！' : '等客人上門… 阿廢又在滑手機';
+  if (!b) return '點「碗架」拿一個碗';
+  if (!b.noodle) { const r = G.pots.find(p => p.s === 'cook' && p.t >= 4.5); if (r) return '鍋子變綠了，點鍋子把麵撈進碗'; if (G.pots.some(p => p.s === 'cook')) return '麵煮好會叮一聲，先倒湯、加料'; return '點「' + (o.noodle === 'thin' ? '細麵' : '寬麵') + '」下鍋'; }
+  if (o.soup && b.level < .6) return '按住「' + (o.soup === 'red' ? '紅燒湯' : '清燉湯') + '」倒到虛線以上';
+  return '加料、辣油、蔥都好了就點客人上菜';
+}
+
+// ===== 流程 =====
+const $ = id => document.getElementById(id);
+function show(id){ for (const o of document.querySelectorAll('.ov')) o.classList.toggle('on', o.id === id); }
+function refreshEnds(){
+  const got = getEnds(); $('bEnds').textContent = `結局 ${got.length}/${ENDINGS.length}`;
+  $('endsList').innerHTML = ENDINGS.map(e => got.includes(e.id) ? `<div><b>${e.name}</b><br>${e.desc}</div>` : `<div class="lock"><b>？？？</b><br>還沒解鎖</div>`).join('');
+}
+function start(){ audio(); newGame(); state = 'play'; show(null); last = performance.now(); }
+function pause(){ if (state !== 'play') return; state = 'pause'; show('pauseOv'); }
+function finish(){
+  state = 'end';
+  const n = G.ratings.length, avg = n ? G.ratings.reduce((a,b)=>a+b,0)/n : 0;
+  let id = 'normal';
+  if (G.hitNormal >= 3) id = 'news';
+  else if (n >= 3 && avg < 2.5) id = 'fired';
+  else if (avg >= 4.5 && G.served >= 12) id = 'legend';
+  else if (G.hitRude >= 3 && G.hitNormal === 0) id = 'hero';
+  else if (G.wakes >= 8) id = 'lazy';
+  else if (G.money >= 3000) id = 'rich';
+  addEnd(id); refreshEnds();
+  const E = ENDINGS.find(e => e.id === id);
+  $('stats').innerHTML = `<span>營業額</span><span>$ ${G.money.toLocaleString()}</span><span>出餐</span><span>${G.served} 碗</span><span>平均評價</span><span>★ ${n ? avg.toFixed(1) : '—'}</span><span>氣走的客人</span><span>${G.left} 位</span><span>砸中奧客</span><span>${G.hitRude} 次</span><span>砸中無辜客人</span><span>${G.hitNormal} 次</span><span>叫阿廢起來做事</span><span>${G.wakes} 次</span>`;
+  $('endingBox').innerHTML = `<small>結局</small><b>${E.name}</b>${E.desc}` + (id === 'news' ? `<div class="news">【社會新聞】${pick(NEWS)}</div>` : '');
+  SFX.ding(); show('endOv');
+}
+$('bStart').onclick = start; $('bAgain').onclick = start;
+$('bHow').onclick = () => show('howOv'); $('bHow2').onclick = () => { $('bHowBack').dataset.back = 'pauseOv'; show('howOv'); };
+$('bHowBack').onclick = () => { const b = $('bHowBack').dataset.back; $('bHowBack').dataset.back = ''; show(b || 'title'); };
+$('bEnds').onclick = () => { refreshEnds(); show('endsOv'); }; $('bEndsBack').onclick = () => show('title');
+$('bResume').onclick = () => { state = 'play'; show(null); last = performance.now(); };
+$('bQuit').onclick = $('bTitle').onclick = () => { state = 'title'; refreshEnds(); show('title'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+refreshEnds();
+
+function loop(now){
+  const dt = Math.min(.05, (now - last)/1000); last = now;
+  if (state === 'play') update(dt);
+  if (G) draw(); else { ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = '#3b2417'; ctx.fillRect(0,0,cv.width,cv.height); }
+  requestAnimationFrame(loop);
+}
+newGame(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

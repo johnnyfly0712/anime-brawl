@@ -42,6 +42,14 @@ const server = http.createServer((req, res) => {
       res.end(data);
     });
   }
+  if (url === '/cooking') { res.writeHead(301, { Location: '/cooking/' }); return res.end(); }
+  if (url === '/cooking/') {
+    return fs.readFile(path.join(__dirname, '..', 'cooking', 'index.html'), (err, data) => {
+      if (err) { res.writeHead(500); return res.end('找不到麵館頁面'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+  }
   if (url === '/tower') { res.writeHead(301, { Location: '/tower/' }); return res.end(); }
   if (url === '/tower/' || url === '/tower/sim.js') {
     const name = url === '/tower/' ? 'index.html' : 'sim.js';
