@@ -105,6 +105,7 @@
   #banner small { display: block; font-size: .42em; letter-spacing: 1px; margin-top: 4px; color: #ffd866; }
   #banner.show { animation: ban 2.2s ease-out forwards; }
   @keyframes ban { 0% { opacity: 0; transform: scale(.7) } 12% { opacity: 1; transform: scale(1.05) } 20% { transform: scale(1) } 75% { opacity: 1 } 100% { opacity: 0 } }
+  button, a, label, input, select, summary, [onclick] { touch-action: manipulation; }
 </style>
 </head>
 <body>
@@ -908,7 +909,23 @@ $('leaveBtn').onclick = leave;
 
 addEventListener('resize', () => setTimeout(layout, 50));
 addEventListener('orientationchange', () => setTimeout(layout, 300));
-document.addEventListener('gesturestart', e => e.preventDefault());
+// 防止手機瀏覽器縮放（iOS Safari 會忽略 user-scalable=no，所以要用程式擋）
+(() => {
+  const stop = e => e.preventDefault();
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(t, stop, { passive: false });
+  // 雙指捏合
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+  // 快速連點兩下：擋掉預設的「點兩下放大」，按鈕的 click 照樣補發
+  let last = 0;
+  document.addEventListener('touchend', e => {
+    const now = e.timeStamp, t = e.target;
+    if (now - last < 350 && !t.closest?.('input, textarea, select, [contenteditable]')) {
+      e.preventDefault();
+      t.closest?.('button, a, label, summary, [onclick]')?.click();
+    }
+    last = now;
+  }, { passive: false });
+})();
 window.__P = (x, y) => P(x, y); // 測試用
 layout();
 requestAnimationFrame(frame);

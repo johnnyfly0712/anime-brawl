@@ -3,6 +3,7 @@ import { createRenderer } from './render.js';
 import { readInput, endFrame, wasPressed, onInputChange } from './input.js';
 import { createBot, botInput } from './ai.js';
 import { setupTouch } from './touch.js';
+import { setupNoZoom } from './nozoom.js';
 
 const COLORS = [0x3d8bff, 0xff4d4d, 0xffc928, 0x3ccf6e, 0xb86bff, 0xff8a3d];
 const BOT_NAMES = ['紅', '黃', '綠', '紫', '橘'];
@@ -178,6 +179,7 @@ onInputChange(() => {
   if (key !== net.lastSent) { net.ws.send(JSON.stringify({ t: 'input', i })); net.lastSent = key; }
 });
 
+setupNoZoom();
 setupTouch(() => running && screens.every(n => $(n).hidden));
 
 // ---------- 主迴圈 ----------
